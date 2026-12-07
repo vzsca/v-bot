@@ -34,6 +34,7 @@ def log_security_event(message: str, actor: str | None = None) -> None:
     timestamp = datetime.now(UTC).isoformat(timespec="seconds")
     actor_part = f" [{_clean(actor)}]" if actor else ""
     line = f"{timestamp}{actor_part} {_clean(message)}\n"
+    logger.info("%s", line.rstrip())
     try:
         _rotate_if_needed()
         with LOG_FILE.open("a", encoding="utf-8") as file:
