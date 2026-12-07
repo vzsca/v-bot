@@ -3,11 +3,12 @@
 import copy
 import os
 import threading
-from pathlib import Path
+
+from storage_paths import data_path
 
 from safe_json import JsonStoreError, atomic_write, load_object
 
-CONFIG_FILE = Path(__file__).resolve().parent.parent / "api_credentials.json"
+CONFIG_FILE = data_path("api_credentials.json")
 _LOCK = threading.RLock()
 
 

@@ -8,9 +8,10 @@ import re
 import secrets
 import threading
 import time
-from pathlib import Path
 
 import discord
+
+from storage_paths import data_path
 
 from safe_json import JsonStoreError, atomic_write, load_object
 
@@ -18,7 +19,7 @@ import config
 import security_log
 
 
-_ACTION_CODE_FILE = Path(__file__).resolve().parent.parent / "action_codes.json"
+_ACTION_CODE_FILE = data_path("action_codes.json")
 _ACTION_CODE_LOCK = threading.RLock()
 _CODE_PATTERN = re.compile(r"^\d{6}$")
 
