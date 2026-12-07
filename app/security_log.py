@@ -4,6 +4,8 @@ import logging
 import re
 from datetime import UTC, datetime
 
+from storage_paths import data_path
+
 LOG_FILE = data_path("security.log")
 MAX_LOG_BYTES = 5 * 1024 * 1024
 BACKUP_COUNT = 5
