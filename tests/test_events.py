@@ -73,6 +73,7 @@ def test_servers_file_writer_creates_runtime_snapshot(monkeypatch, tmp_path):
     import cogs.events as events
 
     target = tmp_path / "runtime" / "servers.txt"
+    target.parent.mkdir(parents=True)
     monkeypatch.setattr(events, "SERVERS_FILE", target)
 
     cog = events.EventsCog.__new__(events.EventsCog)
