@@ -34,7 +34,7 @@ def test_admin_mention_help_lists_current_vbot_commands(monkeypatch):
 def test_owner_mention_help_lists_existing_owner_commands(monkeypatch):
     monkeypatch.setattr(config, "PREFIXES", ["?"])
     cog = EventsCog.__new__(EventsCog)
-    cog.bot = SimpleNamespace(user=SimpleNamespace(name="v-bot"))
+    cog.bot = SimpleNamespace(user=SimpleNamespace(name="v-bot"), guilds=[])
     author = SimpleNamespace(
         display_avatar=SimpleNamespace(url="https://example.invalid/avatar"),
     )
