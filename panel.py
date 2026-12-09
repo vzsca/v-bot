@@ -17,13 +17,14 @@ if str(APP_DIR) not in sys.path:
 
 import security_log  # noqa: E402
 from security import issue_action_code  # noqa: E402
+from storage_paths import data_path  # noqa: E402
 from version import VERSION  # noqa: E402
 
 
 ENV_PATH = ROOT / ".env"
 BOT_PID_FILE = ROOT / "bot.pid"
 BOT_START_FILE = ROOT / "bot.start"
-SERVERS_FILE = ROOT / "servers.txt"
+SERVERS_FILE = data_path("servers.txt")
 LOG_FILE = ROOT / "bot.log"
 SECURITY_LOG_FILE = ROOT / "security.log"
 
