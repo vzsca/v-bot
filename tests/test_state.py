@@ -1,8 +1,10 @@
 from datetime import UTC, datetime
+import json
 import time
 
 import pytest
 
+import state as state_module
 from state import BotState
 
 
@@ -71,3 +73,25 @@ def test_snipe_timestamp_accepts_utc_z_suffix():
     timestamp = state._snipe_timestamp({"time": "2026-10-22T10:00:00Z"})
 
     assert timestamp == datetime(2026, 10, 22, 10, tzinfo=UTC).timestamp()
+
+
+def test_persistent_state_rejects_boolean_values_as_ids(tmp_path, monkeypatch):
+    state_file = tmp_path / "bot_state.json"
+    state_file.write_text(
+        json.dumps(
+            {
+                "kill_switch": False,
+                "disabled_guilds": [True, 123],
+                "created_raid_channels": {"456": [True, 789]},
+                "created_raid_roles": {"456": [False, 987]},
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(state_module, "STATE_FILE", state_file)
+
+    loaded = BotState()
+
+    assert loaded.disabled_guilds == {123}
+    assert loaded.created_raid_channels == {456: {789}}
+    assert loaded.created_raid_roles == {456: {987}}
