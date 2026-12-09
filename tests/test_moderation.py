@@ -1,4 +1,5 @@
 import asyncio
+from datetime import timedelta
 from unittest.mock import Mock
 
 import discord
@@ -74,7 +75,7 @@ def test_mute_success_is_not_reported_as_failure_when_dm_http_request_fails(monk
         )
     )
 
-    assert timeout_calls == [(pytest.approx(__import__("datetime").timedelta(minutes=5)), "Test reason")]
+    assert timeout_calls == [(timedelta(minutes=5), "Test reason")]
     assert len(sent) == 1
     assert "has been muted" in sent[0]
     assert "rejected the moderation request" not in sent[0]
