@@ -73,3 +73,15 @@ def test_rollback_code_refuses_tracked_local_changes(monkeypatch):
     assert not ok
     assert "tracked local modifications" in message.lower()
     assert calls == [("status", "--porcelain")]
+
+
+
+def test_git_runner_handles_missing_executable(monkeypatch):
+    def missing_git(*args, **kwargs):
+        raise FileNotFoundError("git executable not found")
+
+    monkeypatch.setattr(updater.subprocess, "run", missing_git)
+    result = updater._run_git("status", "--porcelain")
+
+    assert result.returncode == 127
+    assert "git executable not found" in result.stderr
