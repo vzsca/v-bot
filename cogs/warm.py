@@ -17,7 +17,7 @@ def _build_warm_page_embed(guild, member, reports, start_index: int, page_number
     """Build a Discord-safe page of at most five moderation reports."""
     embed = discord.Embed(
         title=f"📋 WARM • {member}",
-        description=f"Signalements enregistrés sur ce serveur.",
+        description="Signalements enregistrés sur ce serveur.",
         color=discord.Color.orange(),
     )
     for index, report in enumerate(reports, start=start_index):
