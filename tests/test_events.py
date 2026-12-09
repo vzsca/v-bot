@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
 import config
-from events import EventsCog
+from cogs.events import EventsCog
 
 
 def test_admin_mention_help_lists_current_vbot_commands(monkeypatch):
