@@ -218,6 +218,13 @@ def cmd_start() -> bool:
     if is_running():
         print("The bot is already running.")
         return True
+    # AccessDenied deliberately preserves both tracking files. Treat that
+    # state as unknown, not stopped: starting another instance could duplicate
+    # the bot while the existing process is still alive.
+    if BOT_PID_FILE.exists() and BOT_START_FILE.exists():
+        print("[ERROR] Cannot verify the tracked bot process; refusing to start a second instance.")
+        print("Run the panel with sufficient permissions, then check the bot status.")
+        return False
     if not PYTHON_EXE.exists():
         print("[ERROR] Python virtual environment not found.")
         print(f"Expected Python executable: {PYTHON_EXE}")
