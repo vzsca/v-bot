@@ -5,6 +5,10 @@ import logging
 import os
 import sys
 
+from dotenv import load_dotenv
+
+load_dotenv(override=True)
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 APP_DIR = os.path.join(ROOT, "app")
 if APP_DIR not in sys.path:
