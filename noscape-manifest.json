@@ -36,24 +36,6 @@
       "required": false,
       "default": "false",
       "description": "Sensitive commands are disabled by default."
-    },
-    {
-      "name": "TWITCH_CLIENT_ID",
-      "required": false,
-      "secret": true,
-      "description": "Optional Twitch application client ID."
-    },
-    {
-      "name": "TWITCH_CLIENT_SECRET",
-      "required": false,
-      "secret": true,
-      "description": "Optional Twitch application secret."
-    },
-    {
-      "name": "YOUTUBE_API_KEY",
-      "required": false,
-      "secret": true,
-      "description": "Optional YouTube API key."
     }
   ],
   "volumes": [
