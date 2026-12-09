@@ -45,6 +45,8 @@ def test_update_code_refuses_tracked_local_changes(monkeypatch):
 
     def fake_run_git(*args, **kwargs):
         calls.append(args)
+        if args == ("symbolic-ref", "--quiet", "--short", "HEAD"):
+            return subprocess.CompletedProcess(args=["git", *args], returncode=0, stdout="main\n", stderr="")
         return subprocess.CompletedProcess(
             args=["git", *args], returncode=0, stdout=" M app/security.py\n", stderr=""
         )
@@ -55,7 +57,7 @@ def test_update_code_refuses_tracked_local_changes(monkeypatch):
     assert not ok
     assert not changed
     assert "tracked local modifications" in message.lower()
-    assert calls == [("status", "--porcelain")]
+    assert calls == [("symbolic-ref", "--quiet", "--short", "HEAD"), ("status", "--porcelain")]
 
 
 def test_rollback_code_refuses_tracked_local_changes(monkeypatch):
@@ -85,3 +87,21 @@ def test_git_runner_handles_missing_executable(monkeypatch):
 
     assert result.returncode == 127
     assert "git executable not found" in result.stderr
+
+
+def test_update_code_refuses_non_main_branch_before_fetching(monkeypatch):
+    calls = []
+
+    def fake_run_git(*args, **kwargs):
+        calls.append(args)
+        return subprocess.CompletedProcess(
+            args=["git", *args], returncode=0, stdout="feature/test\n", stderr=""
+        )
+
+    monkeypatch.setattr(updater, "_run_git", fake_run_git)
+    ok, changed, message = updater.update_code()
+
+    assert not ok
+    assert not changed
+    assert "only allowed from the main branch" in message.lower()
+    assert calls == [("symbolic-ref", "--quiet", "--short", "HEAD")]

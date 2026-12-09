@@ -66,6 +66,11 @@ def requirements_changed(old_commit: str, new_commit: str) -> bool:
 
 def update_code() -> tuple[bool, bool, str]:
     """Synchronize tracked source code with origin/main; ignored runtime data is preserved."""
+    branch = _run_git("symbolic-ref", "--quiet", "--short", "HEAD")
+    if branch.returncode != 0 or branch.stdout.strip() != "main":
+        current = branch.stdout.strip() or "detached HEAD"
+        return False, False, f"Automatic updates are only allowed from the main branch (current: {current})."
+
     status = _run_git("status", "--porcelain")
     if status.returncode != 0:
         return False, False, status.stderr.strip() or "Unable to inspect the Git working tree."
