@@ -31,3 +31,39 @@ def test_rollback_code_uses_hard_reset(monkeypatch):
     assert ok is True
     assert "aaaaaaa" in message
     assert calls == [("reset", "--hard", "a" * 40)]
+
+
+
+def test_update_code_refuses_tracked_local_changes(monkeypatch):
+    calls = []
+
+    def fake_run_git(*args, **kwargs):
+        calls.append(args)
+        return subprocess.CompletedProcess(
+            args=["git", *args], returncode=0, stdout=" M app/security.py\n", stderr=""
+        )
+
+    monkeypatch.setattr(updater, "_run_git", fake_run_git)
+    ok, changed, message = updater.update_code()
+
+    assert not ok
+    assert not changed
+    assert "tracked local modifications" in message
+    assert calls == [("status", "--porcelain")]
+
+
+def test_rollback_code_refuses_tracked_local_changes(monkeypatch):
+    calls = []
+
+    def fake_run_git(*args, **kwargs):
+        calls.append(args)
+        return subprocess.CompletedProcess(
+            args=["git", *args], returncode=0, stdout=" M app/security.py\n", stderr=""
+        )
+
+    monkeypatch.setattr(updater, "_run_git", fake_run_git)
+    ok, message = updater.rollback_code("a" * 40)
+
+    assert not ok
+    assert "tracked local modifications" in message
+    assert calls == [("status", "--porcelain")]
