@@ -62,11 +62,13 @@ class ModerationCog(commands.Cog, name="Moderation"):
             return
         try:
             await member.timeout(None)
-            await ctx.send(f"🔊 {member.mention} has been unmuted.")
         except discord.Forbidden:
             await ctx.send("❌ I do not have permission to unmute this member.")
+            return
         except discord.HTTPException:
             await ctx.send("⚠️ Discord rejected the moderation request.")
+            return
+        await ctx.send(f"🔊 {member.mention} has been unmuted.")
 
     @commands.hybrid_command(name="kick", description="Kicks a member from the server.")
     @commands.guild_only()
@@ -79,11 +81,13 @@ class ModerationCog(commands.Cog, name="Moderation"):
             return
         try:
             await member.kick(reason=reason)
-            await ctx.send(f"👢 {member.mention} has been kicked. Reason: {reason}")
         except discord.Forbidden:
             await ctx.send("❌ I do not have permission to kick this member.")
+            return
         except discord.HTTPException:
             await ctx.send("⚠️ Discord rejected the moderation request.")
+            return
+        await ctx.send(f"👢 {member.mention} has been kicked. Reason: {reason}")
 
     @commands.hybrid_command(name="ban", description="Bans a member from the server.")
     @commands.guild_only()
@@ -96,11 +100,13 @@ class ModerationCog(commands.Cog, name="Moderation"):
             return
         try:
             await member.ban(reason=reason)
-            await ctx.send(f"⛔ {member.mention} has been banned. Reason: {reason}")
         except discord.Forbidden:
             await ctx.send("❌ I do not have permission to ban this member.")
+            return
         except discord.HTTPException:
             await ctx.send("⚠️ Discord rejected the moderation request.")
+            return
+        await ctx.send(f"⛔ {member.mention} has been banned. Reason: {reason}")
 
     @commands.hybrid_command(name="unban", description="Unbans a user using their ID.")
     @commands.guild_only()
@@ -112,13 +118,16 @@ class ModerationCog(commands.Cog, name="Moderation"):
             return
         try:
             await ctx.guild.unban(discord.Object(id=user_id))
-            await ctx.send(f"✅ User `{user_id}` has been unbanned.")
         except discord.NotFound:
             await ctx.send("❌ The user is not banned or the ID is invalid.")
+            return
         except discord.Forbidden:
             await ctx.send("❌ I do not have permission to unban this user.")
+            return
         except discord.HTTPException:
             await ctx.send("⚠️ Discord rejected the unban request.")
+            return
+        await ctx.send(f"✅ User `{user_id}` has been unbanned.")
 
     @commands.hybrid_command(name="give_role", description="Gives a role to a member.")
     @commands.guild_only()
@@ -139,11 +148,13 @@ class ModerationCog(commands.Cog, name="Moderation"):
             return
         try:
             await member.add_roles(role, reason=f"Added by {ctx.author}")
-            await ctx.send(f"✅ Role {role.mention} given to {member.mention}.")
         except discord.Forbidden:
             await ctx.send("❌ I do not have permission to give this role.")
+            return
         except discord.HTTPException:
             await ctx.send("⚠️ Discord rejected the role change.")
+            return
+        await ctx.send(f"✅ Role {role.mention} given to {member.mention}.")
 
     @commands.hybrid_command(name="unlock", description="Restores the channel's default message permission.")
     @commands.guild_only()
@@ -153,11 +164,13 @@ class ModerationCog(commands.Cog, name="Moderation"):
         try:
             # Remove only the bot's @everyone overwrite instead of forcing True.
             await ctx.channel.set_permissions(ctx.guild.default_role, send_messages=None)
-            await ctx.send("🔓 Channel unlocked.")
         except discord.Forbidden:
             await ctx.send("❌ I do not have permission to modify this channel.")
+            return
         except discord.HTTPException:
             await ctx.send("⚠️ Discord rejected the channel change.")
+            return
+        await ctx.send("🔓 Channel unlocked.")
 
     @commands.hybrid_command(name="lock", description="Locks the channel for @everyone.")
     @commands.guild_only()
@@ -166,11 +179,13 @@ class ModerationCog(commands.Cog, name="Moderation"):
     async def lock(self, ctx):
         try:
             await ctx.channel.set_permissions(ctx.guild.default_role, send_messages=False)
-            await ctx.send("🔒 Channel locked.")
         except discord.Forbidden:
             await ctx.send("❌ I do not have permission to modify this channel.")
+            return
         except discord.HTTPException:
             await ctx.send("⚠️ Discord rejected the channel change.")
+            return
+        await ctx.send("🔒 Channel locked.")
 
     @commands.hybrid_command(name="slowmode", description="Configures the channel's slowmode.")
     @commands.guild_only()
@@ -182,11 +197,13 @@ class ModerationCog(commands.Cog, name="Moderation"):
             return
         try:
             await ctx.channel.edit(slowmode_delay=seconds)
-            await ctx.send(f"⏳ Slowmode set to {seconds} seconds.", delete_after=5)
         except discord.Forbidden:
             await ctx.send("❌ I do not have permission to modify this channel.")
+            return
         except discord.HTTPException:
             await ctx.send("⚠️ Discord rejected the channel change.")
+            return
+        await ctx.send(f"⏳ Slowmode set to {seconds} seconds.", delete_after=5)
 
     @commands.hybrid_command(name="clear", description="Deletes 1 to 100 messages from the channel.")
     @commands.guild_only()
@@ -201,11 +218,13 @@ class ModerationCog(commands.Cog, name="Moderation"):
         purge_limit = amount + (1 if ctx.message is not None else 0)
         try:
             await ctx.channel.purge(limit=purge_limit)
-            await ctx.send(f"✅ Up to {amount} messages deleted.", delete_after=5)
         except discord.Forbidden:
             await ctx.send("❌ I do not have permission to delete messages here.")
+            return
         except discord.HTTPException:
             await ctx.send("⚠️ Discord rejected the deletion request.")
+            return
+        await ctx.send(f"✅ Up to {amount} messages deleted.", delete_after=5)
 
 
 async def setup(bot: commands.Bot):
