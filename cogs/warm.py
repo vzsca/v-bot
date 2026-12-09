@@ -27,10 +27,31 @@ def _build_warm_page_embed(guild, member, reports, start_index: int, page_number
         # Keep each field below Discord's 1024-character field-value limit.
         embed.add_field(
             name=f"#{index} • {report['created_at']}",
-            value=f"**Auteur :** {reporter_text}\\n**Raison :** {reason[:900]}",
+            value=f"**Auteur :** {reporter_text}\n**Raison :** {reason[:900]}",
             inline=False,
         )
     embed.set_footer(text=f"Utilisateur ID : {member.id} • Page {page_number}/{total_pages}")
+    return embed
+
+
+def _build_deleted_warm_embed(member, reports, deleted_numbers: str) -> discord.Embed:
+    """Build a bounded confirmation embed for deleted moderation reports."""
+    embed = discord.Embed(
+        title="🗑️ Warm(s) supprimé(s)",
+        description=(
+            f"{len(reports)} warm(s) supprimé(s) pour {member.mention} "
+            f"(sélection : {deleted_numbers})."
+        ),
+        color=discord.Color.red(),
+    )
+    for index, report in enumerate(reports[:5], start=1):
+        embed.add_field(
+            name=f"Warm supprimé #{index} • {report['created_at']}",
+            value=(report["reason"] or "Aucune raison précisée.")[:1000],
+            inline=False,
+        )
+    if len(reports) > 5:
+        embed.set_footer(text=f"{len(reports) - 5} autre(s) warm(s) supprimé(s).")
     return embed
 
 
@@ -140,22 +161,7 @@ class WarmCog(commands.Cog, name="Reports"):
             return
 
         deleted_numbers = "tous" if numbers is None else ", ".join(f"#{n}" for n in numbers)
-        embed = discord.Embed(
-            title="🗑️ Warm(s) supprimé(s)",
-            description=(
-                f"{len(reports)} warm(s) supprimé(s) pour {member.mention} "
-                f"(sélection : {deleted_numbers})."
-            ),
-            color=discord.Color.red(),
-        )
-        for index, report in enumerate(reports[:8], start=1):
-            embed.add_field(
-                name=f"Warm supprimé #{index} • {report['created_at']}",
-                value=(report["reason"] or "Aucune raison précisée.")[:1000],
-                inline=False,
-            )
-        if len(reports) > 8:
-            embed.set_footer(text=f"{len(reports) - 8} autre(s) warm(s) supprimé(s).")
+        embed = _build_deleted_warm_embed(member, reports, deleted_numbers)
         await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
 
