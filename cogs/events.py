@@ -4,7 +4,6 @@ Global bot events + background tasks.
 
 import asyncio
 import logging
-import os
 import time
 
 import discord
@@ -16,9 +15,10 @@ import config
 import security_log
 from rate_limit import rate_limiter
 from state import state
+from storage_paths import data_path
 
 logger = logging.getLogger("v-bot")
-SERVERS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "servers.txt")
+SERVERS_FILE = data_path("servers.txt")
 
 GITHUB_URL = "https://github.com/vzsca/v-bot"
 DOCS_URL = "https://github.com/vzsca/v-bot/blob/main/README.md"
