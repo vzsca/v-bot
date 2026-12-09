@@ -3,7 +3,6 @@
 import discord
 from discord.ui import Select, View
 
-import api_access
 import checks
 import security_log
 
@@ -82,15 +81,6 @@ class GuildActionsView(_OwnerOnlyView):
                 return await interaction.response.send_message(invite.url, ephemeral=True)
         await interaction.response.send_message("❌ Unable to create an invite.", ephemeral=True)
 
-    @discord.ui.button(label="🔑 API access", style=discord.ButtonStyle.blurple)
-    async def api_access_toggle(self, interaction, button):
-        allowed = api_access.is_allowed(self.guild.id)
-        if api_access.set_allowed(self.guild.id, not allowed):
-            text = f"{'🔒' if allowed else '🔓'} API configuration {'disabled' if allowed else 'enabled'} for **{self.guild.name}**."
-        else:
-            text = "❌ Unable to update API access."
-        await interaction.response.send_message(text, ephemeral=True)
-
     @discord.ui.button(label="Quit", style=discord.ButtonStyle.danger)
     async def quit(self, interaction, button):
         embed = discord.Embed(
@@ -133,11 +123,6 @@ def _server_details_embed(guild):
         )
     else:
         embed.add_field(name="Bot added", value="Unknown", inline=False)
-    embed.add_field(
-        name="API configuration",
-        value="🟢 Enabled" if api_access.is_allowed(guild.id) else "🔴 Disabled",
-        inline=False,
-    )
     return embed
 
 
@@ -154,7 +139,7 @@ class ServersMenu(_OwnerOnlyView):
         self.clear_items()
         start = self.page * self.PAGE_SIZE
         current = self.guilds[start:start + self.PAGE_SIZE]
-        options = [discord.SelectOption(label=g.name[:100], value=str(g.id), description=f"ID: {g.id} | API: {'ON' if api_access.is_allowed(g.id) else 'OFF'}") for g in current]
+        options = [discord.SelectOption(label=g.name[:100], value=str(g.id), description=f"ID: {g.id}") for g in current]
         if options:
             select = Select(placeholder=f"Choose a server — page {self.page + 1}", options=options)
             select.callback = self.callback

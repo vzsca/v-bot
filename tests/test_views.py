@@ -62,4 +62,4 @@ def test_server_details_embed_shows_owner_members_and_bot_join_date():
     assert "Bot added" in fields
     assert fields["Bot added"].startswith("<t:")
     assert "\n<t:" in fields["Bot added"]
-    assert fields["API configuration"] == "🔴 Disabled"
+    assert "API configuration" not in fields

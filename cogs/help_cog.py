@@ -16,7 +16,6 @@ class HelpCategoryView(discord.ui.View):
         for category, label, emoji in (
             ("general", "General", "📜"),
             ("mod", "Moderation", "🛡️"),
-            ("admin", "Admin", "⚙️"),
             ("owner", "Owner", "👑"),
         ):
             if category not in categories:
@@ -81,16 +80,10 @@ class HelpCog(commands.Cog, name="Help"):
             )
         )
 
-    @staticmethod
-    def has_admin_access(context) -> bool:
-        return bool(context.guild and HelpCog._user(context).guild_permissions.administrator)
-
     def category_order(self, context) -> list[str]:
         categories = ["general"]
         if self.has_moderation_access(context):
             categories.append("mod")
-        if self.has_admin_access(context):
-            categories.append("admin")
         user = self._user(context)
         if checks.is_owner_or_temp(user.id, context.guild.id if context.guild else None):
             categories.append("owner")
@@ -142,28 +135,6 @@ class HelpCog(commands.Cog, name="Help"):
         embed.set_footer(text="v-bot • Help • Server moderation")
         return embed
 
-    def admin_embed(self) -> discord.Embed:
-        embed = discord.Embed(
-            title="⚙️  V-BOT • Admin & Announcements",
-            description=(
-                "Server administration, API configuration and automatic announcements.\n"
-                "🔐 These commands require the **Administrator** permission."
-            ),
-            color=discord.Color.blurple(),
-        )
-        for name, description in (
-            ("🔑 `set_api twitch|yt`", "Configure this server's own Twitch/YouTube API credentials."),
-            ("📊 `api_status`", "Show the server API mode/status without exposing secrets."),
-            ("🧹 `clear_api twitch|yt`", "Remove this server's API credentials."),
-            ("📺 `create_annonce`", "Create an automatic Twitch/YouTube announcement."),
-            ("📋 `annonces`", "List configured announcements on this server."),
-            ("🧪 `test_annonce <id>`", "Test a configured announcement."),
-            ("🗑️ `delete_annonce <id>`", "Delete a configured announcement."),
-        ):
-            embed.add_field(name=name, value=description, inline=False)
-        embed.set_footer(text="v-bot • Help • Server administration")
-        return embed
-
     def owner_embed(self) -> discord.Embed:
         embed = discord.Embed(
             title="👑  V-BOT • Owner Commands",
@@ -212,8 +183,6 @@ class HelpCog(commands.Cog, name="Help"):
         embeds = {"general": self.general_embed()}
         if self.has_moderation_access(context):
             embeds["mod"] = self.moderation_embed()
-        if self.has_admin_access(context):
-            embeds["admin"] = self.admin_embed()
         user = self._user(context)
         if checks.is_owner_or_temp(user.id, context.guild.id if context.guild else None):
             embeds["owner"] = self.owner_embed()
@@ -229,7 +198,6 @@ class HelpCog(commands.Cog, name="Help"):
         labels = {
             "general": ("📜 General", "Commands available to everyone."),
             "mod": ("🛡️ Moderation", "Moderation commands based on your server permissions."),
-            "admin": ("⚙️ Admin & Announcements", "API configuration and announcements; Administrator required."),
             "owner": ("👑 Owner", "Global bot administration and security controls."),
         }
         for category in categories:
@@ -243,7 +211,7 @@ class HelpCog(commands.Cog, name="Help"):
             title="💡 Direct Help Access",
             description=(
                 "You can also access a help category directly without using the buttons:\n\n"
-                "`v!help general` • `v!help mod` • `v!help admin` • `v!help owner`"
+                "`v!help general` • `v!help mod` • `v!help owner`"
             ),
             color=discord.Color.green(),
         )
@@ -258,16 +226,13 @@ class HelpCog(commands.Cog, name="Help"):
             "mod": "mod",
             "modo": "mod",
             "moderation": "mod",
-            "admin": "admin",
-            "announcement": "admin",
-            "announcements": "admin",
             "owner": "owner",
         }
         if category:
             category = category_aliases.get(category, category)
             embeds = self.available_embeds(ctx)
             if category not in embeds:
-                if category in {"mod", "admin", "owner"}:
+                if category in {"mod", "owner"}:
                     await ctx.send(
                         embed=discord.Embed(
                             title="🔒 Access denied",

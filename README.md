@@ -1,6 +1,6 @@
 # 🤖 v-bot
 
-A Discord bot built with **Python and discord.py**, focused on moderation, server management, Twitch/YouTube announcements, and secure administration.
+A Discord bot built with **Python and discord.py**, focused on moderation, server management, and secure administration.
 
 The project includes a cross-platform local control panel and targets Windows, Linux, and macOS.
 
@@ -15,8 +15,6 @@ The project includes a cross-platform local control panel and targets Windows, L
 - 👑 Permanent owners and temporary server-scoped authorizations
 - 🔐 Persistent kill switch and disabled-server state
 - 🧹 Deleted-message snipe support
-- 📢 Twitch and YouTube announcements
-- 🔑 Global primary API + per-server API credentials
 - 🚦 Global/per-user/per-command rate limiting
 - 🛡️ Anti-spam and anti-raid detection
 - 📋 Standard and security logs with audit events
@@ -33,7 +31,7 @@ The container runs V-Bot in the foreground as an unprivileged user. Persistent J
 
 The launcher manifest is `noscape-manifest.json`. The image is built on pull requests and published to GHCR only from version tags. Local runs retain the existing repository-root data and rotating file-log defaults.
 
-Twitch and YouTube integrations remain temporarily available in this repository; they will be extracted only after the separate content bot has been migrated and validated.
+Twitch and YouTube announcements are maintained separately in [Noscape Bot 3](https://github.com/vzsca/noscape-bot-3).
 
 
 ## 🚀 Installation
@@ -57,9 +55,6 @@ BOT_PREFIX=v!
 OWNER_PRINCIPAL_ID=YOUR_DISCORD_ID
 OWNERS_SECONDARY_IDS=
 DANGEROUS_COMMANDS_ENABLED=false
-TWITCH_CLIENT_ID=YOUR_CLIENT_ID
-TWITCH_CLIENT_SECRET=YOUR_CLIENT_SECRET
-YOUTUBE_API_KEY=YOUR_API_KEY
 ```
 
 Never publish `.env`, the Discord token, or API credentials.
@@ -99,11 +94,6 @@ set_principal_owner
 toggle_dangerous
 action_code
 set_prefix
-set_twitch_api
-set_youtube_api
-api_status
-clear_api twitch
-clear_api yt
 ```
 
 `status` reports the version, platform, owner configuration, bot state, PID, uptime, CPU/RAM usage, and current Git commit.
@@ -148,27 +138,9 @@ Owner checks, Discord permissions, kill-switch checks, and Discord role/member h
 
 Temporary authorizations are scoped to a guild and automatically expire.
 
-## 📢 Twitch / YouTube announcements
+## 📡 Content announcements
 
-Announcements can be configured and managed from Discord. The bot supports a primary API configuration plus isolated per-server credentials. Twitch and YouTube announcement messages suppress automatic Discord mentions, so text such as `@everyone` in a stream or video title does not trigger unwanted pings.
-
-YouTube API usage is optimized with shared caching across servers: channel resolution is cached for 24 hours, latest-video results for 90 seconds, and repeated lookups for the same API key and channel are reused. The polling loop backs off after HTTP 403/429 responses to help avoid repeatedly hitting API limits.
-
-Typical commands include:
-
-```text
-v!create_annonce
-v!annonces
-v!test_annonce <id>
-v!delete_annonce <id>
-v!set_api twitch
-v!set_api yt
-v!api_status
-v!clear_api twitch
-v!clear_api yt
-```
-
-Per-server credentials are stored by `guild_id` in `api_credentials.json` and written atomically.
+Twitch live-stream and YouTube upload announcements have moved to [Noscape Bot 3](https://github.com/vzsca/noscape-bot-3), which owns the platform polling, API credentials, announcement templates and content-specific configuration. See [the migration guide](docs/MIGRATION-CONTENT-BOT.md) to transfer existing announcement definitions and per-server credentials.
 
 ## 💬 Permission-aware help system
 
@@ -176,10 +148,9 @@ Use `v!help` to open the help menu. When multiple categories are available, butt
 
 - **General** — commands available to everyone.
 - **Moderation** — shown to members with relevant moderation permissions.
-- **Admin & Announcements** — requires the Discord **Administrator** permission.
 - **Owner** — restricted to permanent owners and users with a valid temporary authorization.
 
-You can also open a category directly with `v!help general`, `v!help mod`, `v!help admin`, or `v!help owner`. Aliases include `user` for general, `moderation` / `modo` for mod, and `announcement(s)` for admin. Access is checked when the category is requested; a visible help category does not bypass the command's own permission checks.
+You can also open a category directly with `v!help general`, `v!help mod`, or `v!help owner`. Aliases include `user` for general and `moderation` / `modo` for mod. Access is checked when the category is requested; a visible help category does not bypass the command's own permission checks.
 
 ## ⚠️ Sensitive commands
 
@@ -234,16 +205,12 @@ CodeQL runs on pushes to `main`, `dev`, and `dev-panel`, pull requests targeting
 ```text
 v-bot/
 ├── app/
-│   ├── announcement_store.py
-│   ├── api_access.py
-│   ├── api_credentials.py
 │   ├── audit.py
 │   ├── checks.py
 │   ├── config.py
 │   ├── deps.py
 │   ├── exceptions.py
 │   ├── extensions.py
-│   ├── integration_config.py
 │   ├── metrics.py
 │   ├── rate_limit.py
 │   ├── safe_json.py
@@ -277,7 +244,6 @@ If no matching tag is available, Git reports the current commit hash instead. Th
 - discord.py
 - python-dotenv
 - psutil
-- aiohttp
 - pytest
 - ruff
 - GitHub Actions

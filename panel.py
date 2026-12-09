@@ -19,8 +19,6 @@ import security_log  # noqa: E402
 from security import issue_action_code  # noqa: E402
 from version import VERSION  # noqa: E402
 
-import announcement_store  # noqa: E402
-import api_access  # noqa: E402
 
 ENV_PATH = ROOT / ".env"
 BOT_PID_FILE = ROOT / "bot.pid"
@@ -288,26 +286,6 @@ def cmd_restart() -> bool:
     return cmd_start()
 
 
-def _principal_youtube_channel_count() -> int:
-    """Return unique YouTube channels using the principal API across all guilds."""
-    allowed_guilds = api_access.get_allowed_guilds()
-    data = announcement_store.load()
-    identifiers = set()
-    for announcement in data["announcements"]:
-        if announcement.get("type") != "youtube":
-            continue
-        if announcement.get("guild_id") not in allowed_guilds:
-            continue
-        channel_id = announcement.get("youtube_channel_id")
-        if channel_id:
-            identifiers.add(("id", str(channel_id)))
-            continue
-        source_url = str(announcement.get("source_url", "")).strip().rstrip("/").casefold()
-        if source_url:
-            identifiers.add(("url", source_url))
-    return len(identifiers)
-
-
 def cmd_status() -> None:
     principal, secondary = _owner_status()
     print("\n===== v-bot status =====")
@@ -317,7 +295,6 @@ def cmd_status() -> None:
     print("Principal owner:", principal)
     print("Secondary owners:", ", ".join(secondary) if secondary else "none")
     print("Secondary owner count:", f"{len(secondary)}/5")
-    print("YouTube channels on principal API:", _principal_youtube_channel_count())
     print("Dangerous commands:", "enabled" if get_env_value("DANGEROUS_COMMANDS_ENABLED").lower() in {"1", "true", "yes", "on"} else "disabled")
     print(".env:", "present" if ENV_PATH.exists() else "missing")
     commit = None
@@ -511,43 +488,6 @@ def cmd_set_prefix() -> None:
     print(f"Prefix saved: {value}. Restart required.")
 
 
-def cmd_set_twitch_api() -> None:
-    client_id = input("Twitch Client ID: ").strip()
-    client_secret = input("Twitch Client Secret: ").strip()
-    if not client_id or not client_secret:
-        print("[ERROR] Both values are required.")
-        return
-    set_env_value("TWITCH_CLIENT_ID", client_id)
-    set_env_value("TWITCH_CLIENT_SECRET", client_secret)
-    security_log.log_security_event("Twitch API credentials changed", actor="panel")
-    print("Twitch API credentials saved to .env.")
-
-
-def cmd_set_youtube_api() -> None:
-    value = input("YouTube API key: ").strip()
-    if not value:
-        print("[ERROR] API key cannot be empty.")
-        return
-    set_env_value("YOUTUBE_API_KEY", value)
-    security_log.log_security_event("YouTube API key changed", actor="panel")
-    print("YouTube API key saved to .env.")
-
-
-def cmd_api_status() -> None:
-    status = api_access.status()
-    print("\n===== API status =====")
-    for key, value in status.items():
-        print(f"{key}: {value}")
-
-
-def cmd_clear_api(service: str) -> None:
-    set_env_value("TWITCH_CLIENT_ID" if service == "twitch" else "YOUTUBE_API_KEY", "")
-    if service == "twitch":
-        set_env_value("TWITCH_CLIENT_SECRET", "")
-    security_log.log_security_event(f"Cleared {service} API credentials", actor="panel")
-    print(f"{service.title()} API credentials cleared.")
-
-
 COMMANDS = [
     ("start", "start the bot", cmd_start),
     ("stop", "stop the bot", cmd_stop),
@@ -563,10 +503,6 @@ COMMANDS = [
     ("toggle_dangerous", "enable/disable sensitive commands", cmd_toggle_dangerous),
     ("action_code", "generate a one-time code for a sensitive command", cmd_action_code),
     ("set_prefix", "set bot prefix", cmd_set_prefix),
-    ("set_twitch_api", "set main Twitch API", cmd_set_twitch_api),
-    ("set_youtube_api", "set main YouTube API", cmd_set_youtube_api),
-    ("api_status", "show Twitch/YouTube API status", cmd_api_status),
-    ("clear_api", "clear Twitch/YouTube API credentials", None),
 ]
 COMMAND_MAP = {name: func for name, _, func in COMMANDS if func is not None}
 
@@ -615,18 +551,6 @@ def main() -> None:
             break
         if cmd == "help":
             cmd_help()
-        elif cmd.startswith("clear_api"):
-            parts = cmd.split()
-            service = parts[1] if len(parts) > 1 else input("API service (twitch/yt): ").strip().lower()
-            if service == "yt":
-                service = "youtube"
-            if service not in {"twitch", "youtube"}:
-                print("[ERROR] Unknown API service. Use twitch or yt.")
-            else:
-                try:
-                    cmd_clear_api(service)
-                except Exception as exc:
-                    print(f"[ERROR] Command failed: {exc}")
         elif cmd in COMMAND_MAP:
             try:
                 COMMAND_MAP[cmd]()
