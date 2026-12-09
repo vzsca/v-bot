@@ -3,12 +3,12 @@
 import logging
 import threading
 from datetime import datetime, timezone
-from pathlib import Path
+from storage_paths import data_path
 
 from safe_json import JsonStoreError, atomic_write, cache_put, load_cached
 
 logger = logging.getLogger("v-bot")
-STORE_FILE = Path(__file__).resolve().parent.parent / "warm_reports.json"
+STORE_FILE = data_path("warm_reports.json")
 _LOCK = threading.RLock()
 MAX_REPORTS_PER_GUILD = 2000
 
