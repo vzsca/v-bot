@@ -119,3 +119,14 @@ def test_cmd_update_rolls_back_when_dependency_install_fails(monkeypatch, capsys
     assert "Dependency installation failed" in output
     assert "Previous source and dependency versions restored" in output
     assert rolled_back == ["a" * 40]
+
+def test_panel_uses_configured_runtime_paths():
+    from pathlib import Path
+
+    from storage_paths import data_path
+
+    assert panel.SERVERS_FILE == data_path("servers.txt")
+    assert panel.SECURITY_LOG_FILE == data_path("security.log")
+    assert panel.LOG_FILE.name == "bot.log"
+    assert isinstance(panel.LOG_FILE, Path)
+
