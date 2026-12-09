@@ -216,3 +216,91 @@ def test_cmd_start_refuses_duplicate_when_tracked_process_is_unverifiable(
     assert "Cannot verify the tracked bot process" in capsys.readouterr().out
     assert pid_file.read_text(encoding="utf-8") == "12345"
     assert start_file.exists()
+
+
+
+def test_has_unverifiable_process_tracking_requires_both_files(monkeypatch, tmp_path):
+    pid_file = tmp_path / "bot.pid"
+    start_file = tmp_path / "bot.start"
+    monkeypatch.setattr(panel, "BOT_PID_FILE", pid_file)
+    monkeypatch.setattr(panel, "BOT_START_FILE", start_file)
+
+    assert panel.has_unverifiable_process_tracking() is False
+    pid_file.write_text("12345", encoding="utf-8")
+    assert panel.has_unverifiable_process_tracking() is False
+    start_file.write_text('{"pid":12345,"create_time":1.0}', encoding="utf-8")
+    assert panel.has_unverifiable_process_tracking() is True
+
+
+def test_cmd_stop_refuses_when_tracked_process_is_unverifiable(monkeypatch, tmp_path, capsys):
+    pid_file = tmp_path / "bot.pid"
+    start_file = tmp_path / "bot.start"
+    pid_file.write_text("12345", encoding="utf-8")
+    start_file.write_text('{"pid":12345,"create_time":1.0}', encoding="utf-8")
+    monkeypatch.setattr(panel, "BOT_PID_FILE", pid_file)
+    monkeypatch.setattr(panel, "BOT_START_FILE", start_file)
+    monkeypatch.setattr(panel, "_get_bot_pid", lambda: None)
+
+    assert panel.cmd_stop() is False
+    assert "Cannot verify the tracked bot process" in capsys.readouterr().out
+    assert pid_file.exists() and start_file.exists()
+
+
+def test_cmd_update_refuses_when_tracked_process_is_unverifiable(monkeypatch, tmp_path, capsys):
+    pid_file = tmp_path / "bot.pid"
+    start_file = tmp_path / "bot.start"
+    pid_file.write_text("12345", encoding="utf-8")
+    start_file.write_text('{"pid":12345,"create_time":1.0}', encoding="utf-8")
+    monkeypatch.setattr(panel, "BOT_PID_FILE", pid_file)
+    monkeypatch.setattr(panel, "BOT_START_FILE", start_file)
+    monkeypatch.setattr(panel, "is_running", lambda: False)
+    monkeypatch.setattr(
+        panel.updater,
+        "repository_status",
+        lambda: (_ for _ in ()).throw(AssertionError("must not update while process state is unknown")),
+    )
+
+    panel.cmd_update()
+
+    assert "refusing to update source files" in capsys.readouterr().out
+
+
+def test_cmd_toggle_dangerous_refuses_when_tracked_process_is_unverifiable(
+    monkeypatch, tmp_path, capsys
+):
+    pid_file = tmp_path / "bot.pid"
+    start_file = tmp_path / "bot.start"
+    pid_file.write_text("12345", encoding="utf-8")
+    start_file.write_text('{"pid":12345,"create_time":1.0}', encoding="utf-8")
+    monkeypatch.setattr(panel, "BOT_PID_FILE", pid_file)
+    monkeypatch.setattr(panel, "BOT_START_FILE", start_file)
+    monkeypatch.setattr(panel, "_dangerous_commands_enabled", lambda: False)
+    monkeypatch.setattr(
+        panel,
+        "set_env_value",
+        lambda *args: (_ for _ in ()).throw(AssertionError(".env must remain unchanged")),
+    )
+
+    panel.cmd_toggle_dangerous()
+
+    assert "refusing to change runtime settings" in capsys.readouterr().out
+    assert pid_file.exists() and start_file.exists()
+
+
+def test_cmd_status_reports_unknown_for_unverifiable_tracked_process(
+    monkeypatch, tmp_path, capsys
+):
+    pid_file = tmp_path / "bot.pid"
+    start_file = tmp_path / "bot.start"
+    pid_file.write_text("12345", encoding="utf-8")
+    start_file.write_text('{"pid":12345,"create_time":1.0}', encoding="utf-8")
+    monkeypatch.setattr(panel, "BOT_PID_FILE", pid_file)
+    monkeypatch.setattr(panel, "BOT_START_FILE", start_file)
+    monkeypatch.setattr(panel, "_owner_status", lambda: ("123", []))
+    monkeypatch.setattr(panel, "_get_bot_pid", lambda: None)
+
+    panel.cmd_status()
+
+    output = capsys.readouterr().out
+    assert "State: UNKNOWN (tracked process cannot be verified)" in output
+    assert "State: INACTIVE" not in output

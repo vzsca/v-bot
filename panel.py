@@ -193,6 +193,11 @@ def is_running() -> bool:
     return _get_bot_pid() is not None
 
 
+def has_unverifiable_process_tracking() -> bool:
+    """Return whether process metadata remains but the process cannot be verified."""
+    return BOT_PID_FILE.exists() and BOT_START_FILE.exists()
+
+
 def _format_uptime(seconds: int) -> str:
     days, remainder = divmod(max(0, seconds), 86400)
     hours, remainder = divmod(remainder, 3600)
@@ -285,6 +290,10 @@ def cmd_start() -> bool:
 def cmd_stop() -> bool:
     pid = _get_bot_pid()
     if pid is None:
+        if has_unverifiable_process_tracking():
+            print("[ERROR] Cannot verify the tracked bot process; refusing to report it stopped.")
+            print("Run the panel with sufficient permissions, then check the bot status.")
+            return False
         print("The bot is not running.")
         return True
     try:
@@ -346,6 +355,10 @@ def cmd_status() -> None:
 
     pid = _get_bot_pid()
     if pid is None:
+        if has_unverifiable_process_tracking():
+            print("State: UNKNOWN (tracked process cannot be verified)")
+            print("Uptime: unavailable")
+            return
         print("State: INACTIVE")
         print("Uptime: not running")
         return
@@ -378,6 +391,10 @@ def cmd_check_updates() -> None:
 def cmd_update() -> None:
     if is_running():
         print("[ERROR] Stop v-bot before updating its source files.")
+        return
+    if has_unverifiable_process_tracking():
+        print("[ERROR] Cannot verify the tracked bot process; refusing to update source files.")
+        print("Run the panel with sufficient permissions, then check the bot status.")
         return
 
     ok, behind, ahead, message = updater.repository_status()
@@ -512,6 +529,10 @@ def _dangerous_commands_enabled() -> bool:
 
 
 def cmd_toggle_dangerous() -> None:
+    if has_unverifiable_process_tracking():
+        print("[ERROR] Cannot verify the tracked bot process; refusing to change runtime settings.")
+        print("Run the panel with sufficient permissions, then check the bot status.")
+        return
     value = "false" if _dangerous_commands_enabled() else "true"
     if value == "true" and input("Type ENABLE to confirm: ").strip() != "ENABLE":
         print("Cancelled.")
