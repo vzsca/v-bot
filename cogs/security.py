@@ -23,13 +23,13 @@ class SecurityCog(commands.Cog, name="Security"):
     def cog_unload(self):
         self.cleanup.cancel()
 
-    def _alert_once(self, guild_id: int, user_id: int, kind: str, message: str) -> None:
+    def _alert_once(self, guild_id: int, user_id: int | None, kind: str, message: str) -> None:
         now = time.monotonic()
-        key = (guild_id, user_id, kind)
+        key = (guild_id, user_id or 0, kind)
         if self._alerts.get(key, 0) > now:
             return
         self._alerts[key] = now + config.SUSPICIOUS_ACTION_WINDOW
-        security_log.log_security_event(message, actor=str(user_id))
+        security_log.log_security_event(message, actor=str(user_id) if user_id is not None else None)
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
@@ -62,7 +62,7 @@ class SecurityCog(commands.Cog, name="Security"):
         if len(bucket) >= config.ANTI_RAID_THRESHOLD:
             self._alert_once(
                 member.guild.id,
-                member.id,
+                None,
                 "raid",
                 f"Anti-raid alert: guild={member.guild.id} {len(bucket)} joins/{config.ANTI_RAID_WINDOW:.0f}s",
             )
