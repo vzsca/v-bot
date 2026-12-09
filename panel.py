@@ -27,8 +27,9 @@ ENV_PATH = ROOT / ".env"
 BOT_PID_FILE = ROOT / "bot.pid"
 BOT_START_FILE = ROOT / "bot.start"
 SERVERS_FILE = data_path("servers.txt")
-LOG_FILE = ROOT / "bot.log"
-SECURITY_LOG_FILE = ROOT / "security.log"
+_log_file = Path(os.getenv("VBOT_LOG_FILE", "bot.log").strip() or "bot.log").expanduser()
+LOG_FILE = _log_file if _log_file.is_absolute() else ROOT / _log_file
+SECURITY_LOG_FILE = data_path("security.log")
 
 IS_WINDOWS = sys.platform.startswith("win")
 IS_MACOS = sys.platform == "darwin"
