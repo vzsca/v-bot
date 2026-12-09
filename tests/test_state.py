@@ -95,3 +95,29 @@ def test_persistent_state_rejects_boolean_values_as_ids(tmp_path, monkeypatch):
     assert loaded.disabled_guilds == {123}
     assert loaded.created_raid_channels == {456: {789}}
     assert loaded.created_raid_roles == {456: {987}}
+
+
+@pytest.mark.parametrize("invalid_value", ["false", "true", 0, 1, None, [], {}])
+def test_persistent_state_fails_closed_for_non_boolean_kill_switch(
+    tmp_path, monkeypatch, invalid_value
+):
+    state_file = tmp_path / "bot_state.json"
+    state_file.write_text(
+        json.dumps({"kill_switch": invalid_value, "disabled_guilds": [123]}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(state_module, "STATE_FILE", state_file)
+
+    loaded = BotState()
+
+    assert loaded.kill_switch is True
+    # Other valid state is still loaded despite the malformed switch field.
+    assert loaded.disabled_guilds == {123}
+
+
+def test_persistent_state_keeps_valid_false_kill_switch_disabled(tmp_path, monkeypatch):
+    state_file = tmp_path / "bot_state.json"
+    state_file.write_text(json.dumps({"kill_switch": False}), encoding="utf-8")
+    monkeypatch.setattr(state_module, "STATE_FILE", state_file)
+
+    assert BotState().kill_switch is False
