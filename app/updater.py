@@ -111,4 +111,4 @@ def rollback_code(commit: str) -> tuple[bool, str]:
     result = _run_git("reset", "--hard", verified.stdout.strip())
     if result.returncode != 0:
         return False, result.stderr.strip() or "Unable to rollback source code."
-    return True, f"Source code rolled back to {commit[:7]}."
+    return True, f"Source code rolled back to {verified.stdout.strip()[:7]}."
