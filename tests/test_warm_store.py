@@ -229,3 +229,24 @@ def test_warm_report_page_respects_discord_embed_limits():
     assert len(embed.fields) == 5
     assert all(len(field.value) <= 1024 for field in embed.fields)
     assert len(embed) <= 6000
+
+def test_deleted_warm_confirmation_respects_discord_embed_limits():
+    from types import SimpleNamespace
+
+    from cogs.warm import _build_deleted_warm_embed
+
+    member = SimpleNamespace(mention="<@42>")
+    reports = [
+        {
+            "created_at": "2026-12-09T10:11:12+00:00",
+            "reason": "r" * 1000,
+        }
+        for _ in range(8)
+    ]
+
+    embed = _build_deleted_warm_embed(member, reports, "tous")
+
+    assert len(embed.fields) == 5
+    assert all(len(field.value) <= 1024 for field in embed.fields)
+    assert len(embed) <= 6000
+    assert embed.footer.text == "3 autre(s) warm(s) supprimé(s)."
