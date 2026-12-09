@@ -19,18 +19,24 @@ def test_requirements_changed_returns_false_for_same_commit():
     assert updater.requirements_changed("abc", "") is False
 
 
-def test_rollback_code_uses_hard_reset(monkeypatch):
+def test_rollback_code_uses_verified_commit_and_hard_reset(monkeypatch):
     calls = []
 
     def fake_run_git(*args, **kwargs):
         calls.append(args)
+        if args == ("rev-parse", "--verify", "--quiet", f'{"a" * 40}^{{commit}}'):
+            return subprocess.CompletedProcess(args=["git", *args], returncode=0, stdout="b" * 40, stderr="")
         return subprocess.CompletedProcess(args=["git", *args], returncode=0, stdout="", stderr="")
 
     monkeypatch.setattr(updater, "_run_git", fake_run_git)
     ok, message = updater.rollback_code("a" * 40)
     assert ok is True
-    assert "aaaaaaa" in message
-    assert calls == [("reset", "--hard", "a" * 40)]
+    assert "bbbbbbb" in message
+    assert calls == [
+        ("status", "--porcelain"),
+        ("rev-parse", "--verify", "--quiet", f'{"a" * 40}^{{commit}}'),
+        ("reset", "--hard", "b" * 40),
+    ]
 
 
 
