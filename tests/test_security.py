@@ -115,3 +115,21 @@ def test_invalid_action_code_schema_is_rejected_without_overwrite(tmp_path, monk
         security.issue_action_code("raid")
 
     assert store.read_text(encoding="utf-8") == original
+
+
+def test_action_code_rejects_whitespace_only_action(tmp_path, monkeypatch):
+    security = _security_module()
+    monkeypatch.setattr(security, "_ACTION_CODE_FILE", tmp_path / "action_codes.json")
+
+    with pytest.raises(ValueError, match="non-empty string"):
+        security.issue_action_code("   ")
+
+    assert not (tmp_path / "action_codes.json").exists()
+
+
+def test_action_code_normalizes_action_whitespace(tmp_path, monkeypatch):
+    security = _security_module()
+    monkeypatch.setattr(security, "_ACTION_CODE_FILE", tmp_path / "action_codes.json")
+    code, _ = security.issue_action_code("  sensitive_action  ")
+
+    assert security._consume_action_code(code, "sensitive_action")
