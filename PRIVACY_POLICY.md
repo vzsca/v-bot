@@ -92,8 +92,6 @@ The bot may also store security state such as disabled-server settings, kill-swi
 v-bot may require sensitive credentials such as:
 
 - Discord bot tokens.
-- Twitch Client IDs.
-- Twitch Client Secrets.
 
 These credentials are intended to be stored locally in the `.env` file.
 
@@ -126,7 +124,6 @@ Information processed by an individual v-bot instance may be transmitted to thir
 Examples include:
 
 - Discord API — for Discord-related functionality.
-- Twitch API — for Twitch-related functionality.
 
 These services have their own privacy policies and terms.
 
