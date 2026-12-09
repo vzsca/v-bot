@@ -1,6 +1,7 @@
 """Interactive cross-platform control panel for v-bot."""
 
 import json
+import math
 import os
 import subprocess
 import sys
@@ -114,14 +115,27 @@ def _read_process_metadata() -> dict | None:
         return None
     if not isinstance(data, dict):
         return None
-    try:
-        return {
-            "pid": int(data["pid"]),
-            "create_time": float(data["create_time"]),
-            "started_at": int(data.get("started_at", data["create_time"])),
-        }
-    except (KeyError, TypeError, ValueError):
+
+    pid = data.get("pid")
+    create_time = data.get("create_time")
+    if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
         return None
+    if (
+        isinstance(create_time, bool)
+        or not isinstance(create_time, (int, float))
+        or not math.isfinite(create_time)
+        or create_time <= 0
+    ):
+        return None
+    started_at = data.get("started_at", int(create_time))
+    if isinstance(started_at, bool) or not isinstance(started_at, int) or started_at <= 0:
+        return None
+
+    return {
+        "pid": pid,
+        "create_time": float(create_time),
+        "started_at": started_at,
+    }
 
 
 def _write_process_metadata(pid: int) -> None:

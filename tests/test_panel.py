@@ -304,3 +304,41 @@ def test_cmd_status_reports_unknown_for_unverifiable_tracked_process(
     output = capsys.readouterr().out
     assert "State: UNKNOWN (tracked process cannot be verified)" in output
     assert "State: INACTIVE" not in output
+
+
+def test_read_process_metadata_accepts_valid_metadata(monkeypatch, tmp_path):
+    start_file = tmp_path / "bot.start"
+    start_file.write_text(
+        '{"pid":12345,"create_time":1700000000.5,"started_at":1700000001}',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(panel, "BOT_START_FILE", start_file)
+
+    assert panel._read_process_metadata() == {
+        "pid": 12345,
+        "create_time": 1700000000.5,
+        "started_at": 1700000001,
+    }
+
+
+def test_read_process_metadata_rejects_malformed_numeric_values(
+    monkeypatch, tmp_path
+):
+    import json
+
+    start_file = tmp_path / "bot.start"
+    monkeypatch.setattr(panel, "BOT_START_FILE", start_file)
+    invalid_records = [
+        {"pid": True, "create_time": 1700000000.5, "started_at": 1700000001},
+        {"pid": 12345, "create_time": True, "started_at": 1700000001},
+        {"pid": 12345, "create_time": float("nan"), "started_at": 1700000001},
+        {"pid": 12345, "create_time": float("inf"), "started_at": 1700000001},
+        {"pid": 12345, "create_time": 1700000000.5, "started_at": True},
+        {"pid": 12345, "create_time": 1700000000.5, "started_at": 1700000001.5},
+        {"pid": 12345, "create_time": 1700000000.5, "started_at": "1700000001"},
+    ]
+
+    for record in invalid_records:
+        start_file.write_text(json.dumps(record), encoding="utf-8")
+        assert panel._read_process_metadata() is None
+
