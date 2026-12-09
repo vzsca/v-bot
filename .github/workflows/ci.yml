@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, dev, dev-panel]
+    branches: [main, dev, dev-panel, "noscape/**"]
   pull_request:
     branches: [main]
 

@@ -6,12 +6,12 @@ import os
 import threading
 import time
 from datetime import datetime
-from pathlib import Path
+from storage_paths import data_path
 
 from safe_json import JsonStoreError, atomic_write, load_object
 
 
-STATE_FILE = Path(__file__).resolve().parent.parent / "bot_state.json"
+STATE_FILE = data_path("bot_state.json")
 _STATE_LOCK = threading.RLock()
 
 
