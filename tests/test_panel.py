@@ -167,3 +167,21 @@ def test_cmd_start_kills_child_if_process_metadata_cannot_be_written(monkeypatch
     assert not pid_file.exists()
     assert not start_file.exists()
     assert "Failed to start the bot" in capsys.readouterr().out
+
+
+def test_get_bot_pid_preserves_tracking_when_process_access_is_denied(monkeypatch, tmp_path):
+    pid_file = tmp_path / "bot.pid"
+    start_file = tmp_path / "bot.start"
+    pid_file.write_text("12345", encoding="utf-8")
+    start_file.write_text('{"pid":12345,"create_time":1.0,"started_at":1}', encoding="utf-8")
+
+    def denied(pid):
+        raise panel.psutil.AccessDenied(pid=pid)
+
+    monkeypatch.setattr(panel, "BOT_PID_FILE", pid_file)
+    monkeypatch.setattr(panel, "BOT_START_FILE", start_file)
+    monkeypatch.setattr(panel.psutil, "Process", denied)
+
+    assert panel._get_bot_pid() is None
+    assert pid_file.read_text(encoding="utf-8") == "12345"
+    assert start_file.exists()
