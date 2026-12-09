@@ -8,7 +8,7 @@ If you do not agree with these terms, do not use v-bot.
 
 ## 1. Purpose
 
-v-bot is an open-source Discord bot designed to provide moderation, administration, information, Twitch stream notifications, and other server-management features.
+v-bot is an open-source Discord bot designed to provide moderation, administration, information, and server-management features.
 
 The bot is provided as a software project and can be self-hosted by users.
 
@@ -72,22 +72,9 @@ Never commit secrets to Git or publish them publicly.
 
 The project provides `.env.example` as a template for configuration. Your actual `.env` file should remain private.
 
-## 6. Twitch Integration
-
-v-bot can use the Twitch API to monitor channels and send stream announcements.
-
-When using the Twitch integration, you are responsible for:
-
-- Providing valid Twitch API credentials.
-- Using the Twitch API in accordance with Twitch's policies.
-- Configuring only channels you are authorized to monitor or use for announcements.
-- Protecting your Twitch Client Secret.
-
-v-bot does not guarantee the availability, accuracy, or real-time nature of Twitch stream status information.
-
 ## 7. Third-Party Services
 
-v-bot may interact with third-party services, including Discord and Twitch.
+v-bot may interact with third-party services, including Discord.
 
 These services are operated independently from v-bot.
 
