@@ -53,7 +53,7 @@ class BotState:
             raw_disabled = data.get("disabled_guilds", [])
             if isinstance(raw_disabled, list):
                 self.disabled_guilds = {
-                    int(value) for value in raw_disabled if isinstance(value, int) and value > 0
+                    int(value) for value in raw_disabled if isinstance(value, int) and not isinstance(value, bool) and value > 0
                 }
 
             for field, target in (
@@ -71,7 +71,7 @@ class BotState:
                     if parsed_guild_id <= 0 or not isinstance(values, list):
                         continue
                     target[parsed_guild_id] = {
-                        int(value) for value in values if isinstance(value, int) and value > 0
+                        int(value) for value in values if isinstance(value, int) and not isinstance(value, bool) and value > 0
                     }
 
     def _persistent_payload(self) -> dict:
