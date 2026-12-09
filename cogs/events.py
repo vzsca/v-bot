@@ -249,26 +249,29 @@ class EventsCog(commands.Cog):
             color=discord.Color.blurple(),
         )
         embed.add_field(
-            name="📣 Announcements",
+            name="🛡️ Moderation",
             value=(
-                f"`{config.PREFIXES[0]}create_annonce` — create Twitch/YouTube announcements\n"
-                f"`{config.PREFIXES[0]}annonces` — list announcements\n"
-                f"`{config.PREFIXES[0]}test_annonce <id>` — test an announcement"
+                f"`{config.PREFIXES[0]}mute` • `{config.PREFIXES[0]}unmute` • "
+                f"`{config.PREFIXES[0]}kick` • `{config.PREFIXES[0]}ban` • "
+                f"`{config.PREFIXES[0]}unban`\n"
+                f"`{config.PREFIXES[0]}give_role` • `{config.PREFIXES[0]}clear` • "
+                f"`{config.PREFIXES[0]}slowmode` • `{config.PREFIXES[0]}lock` • "
+                f"`{config.PREFIXES[0]}unlock`"
             ),
             inline=False,
         )
         embed.add_field(
-            name="🔑 API configuration",
+            name="📝 Moderation reports",
             value=(
-                f"`{config.PREFIXES[0]}set_api twitch|yt` — configure APIs\n"
-                f"`{config.PREFIXES[0]}api_status` — check API status\n"
-                f"`{config.PREFIXES[0]}clear_api twitch|yt` — remove server credentials"
+                f"`{config.PREFIXES[0]}warm @user [reason]` — record a report\n"
+                f"`{config.PREFIXES[0]}lst_warm @user` — list reports\n"
+                f"`{config.PREFIXES[0]}delete_warm @user #number` — delete a report"
             ),
             inline=False,
         )
         embed.add_field(
             name="📖 Help",
-            value=f"Use `{config.PREFIXES[0]}help admin` for the complete administrator command list.",
+            value=f"Use `{config.PREFIXES[0]}help mod` to see command permissions and usage.",
             inline=False,
         )
         embed.set_footer(text=f"Administrator request by {message.author} • Version {config.VERSION}", icon_url=message.author.display_avatar.url)
