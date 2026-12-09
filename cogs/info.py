@@ -1,5 +1,7 @@
 """Information commands."""
 
+from datetime import UTC, datetime
+
 import discord
 from discord.ext import commands
 
@@ -11,7 +13,7 @@ SNIPE_RETENTION_SECONDS = 15 * 60
 
 def _format_attachment_list(attachments: list[str]) -> str:
     """Format attachment URLs within Discord's 1024-character embed-field limit."""
-    value = "\n".join(str(url) for url in attachments[:10])
+    value = "\\n".join(str(url) for url in attachments[:10])
     if len(value) > 1024:
         return value[:1021].rstrip() + "..."
     return value
@@ -28,18 +30,33 @@ class InfoCog(commands.Cog, name="Information"):
     async def snipe(self, ctx, index: int = 1):
         if not 1 <= index <= 10:
             return await ctx.send("❌ Index must be between 1 and 10.")
+
         now = discord.utils.utcnow().timestamp()
-        msgs = [m for m in state.sniped_messages.get(ctx.channel.id, []) if now - m.get("time", discord.utils.utcnow()).timestamp() <= SNIPE_RETENTION_SECONDS]
-        if not msgs or index > len(msgs):
+        recent_messages = []
+        for message in state.sniped_messages.get(ctx.channel.id, []):
+            timestamp = state._snipe_timestamp(message)
+            if timestamp is None:
+                continue
+            age = now - timestamp
+            if 0 <= age <= SNIPE_RETENTION_SECONDS:
+                recent_messages.append((message, timestamp))
+
+        if not recent_messages or index > len(recent_messages):
             return await ctx.send("❌ No deleted message found.")
-        s = msgs[index - 1]
-        embed = discord.Embed(title=f"🗑️ Deleted Message #{index}", description=s.get("content") or "*(no text)*", color=discord.Color.red(), timestamp=s.get("time"))
-        avatar = s.get("author_avatar")
+
+        message, timestamp = recent_messages[index - 1]
+        embed = discord.Embed(
+            title=f"🗑️ Deleted Message #{index}",
+            description=message.get("content") or "*(no text)*",
+            color=discord.Color.red(),
+            timestamp=datetime.fromtimestamp(timestamp, tz=UTC),
+        )
+        avatar = message.get("author_avatar")
         if avatar:
-            embed.set_author(name=s.get("author", "Unknown"), icon_url=avatar)
+            embed.set_author(name=message.get("author", "Unknown"), icon_url=avatar)
         else:
-            embed.set_author(name=s.get("author", "Unknown"))
-        attachments = s.get("attachments") or []
+            embed.set_author(name=message.get("author", "Unknown"))
+        attachments = message.get("attachments") or []
         if attachments:
             embed.add_field(name="📎 Attachments", value=_format_attachment_list(attachments), inline=False)
         await ctx.send(embed=embed)
