@@ -305,6 +305,7 @@ def test_cmd_status_reports_unknown_for_unverifiable_tracked_process(
     assert "State: UNKNOWN (tracked process cannot be verified)" in output
     assert "State: INACTIVE" not in output
 
+
 def test_read_process_metadata_accepts_valid_metadata(monkeypatch, tmp_path):
     start_file = tmp_path / "bot.start"
     start_file.write_text(
@@ -324,8 +325,6 @@ def test_read_process_metadata_rejects_malformed_numeric_values(
     monkeypatch, tmp_path
 ):
     import json
-
-    import pytest
 
     start_file = tmp_path / "bot.start"
     monkeypatch.setattr(panel, "BOT_START_FILE", start_file)
