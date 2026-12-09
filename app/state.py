@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import os
 import threading
 import time
@@ -95,7 +94,7 @@ class BotState:
         try:
             atomic_write(
                 STATE_FILE,
-                copy.deepcopy(self._persistent_payload()),
+                self._persistent_payload(),
                 mode=0o600 if os.name == "posix" else None,
             )
         except JsonStoreError:
