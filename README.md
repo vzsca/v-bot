@@ -185,7 +185,7 @@ Security-critical JSON state is handled through `app/safe_json.py` and `app/stat
 - Failed state writes roll back the in-memory change where applicable.
 - Sensitive state files use restrictive `0600` permissions on POSIX systems.
 
-Runtime files such as `.env`, `bot_state.json`, `action_codes.json`, API credential stores, and logs must not be committed when they contain local secrets or state.
+Runtime files such as `.env`, `bot_state.json`, `action_codes.json`, `warm_reports.json`, and logs contain local secrets or state and must not be committed.
 
 ## 🛡️ Security tooling
 
