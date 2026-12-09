@@ -34,15 +34,22 @@ class ModerationCog(commands.Cog, name="Moderation"):
             return
         try:
             await member.timeout(timedelta(minutes=minutes), reason=reason)
-            await ctx.send(f"🔇 {member.mention} has been muted for {minutes} minute(s).\nReason: {reason}")
-            try:
-                await member.send(f"🔇 You have been muted on **{ctx.guild.name}** for {minutes} minute(s).\nReason: {reason}")
-            except discord.Forbidden:
-                pass
         except discord.Forbidden:
             await ctx.send("❌ I do not have permission to mute this member.")
+            return
         except discord.HTTPException:
             await ctx.send("⚠️ Discord rejected the moderation request.")
+            return
+
+        # The timeout has succeeded; notification failures must not be reported
+        # as failures of the moderation action itself.
+        await ctx.send(f"🔇 {member.mention} has been muted for {minutes} minute(s).\nReason: {reason}")
+        try:
+            await member.send(
+                f"🔇 You have been muted on **{ctx.guild.name}** for {minutes} minute(s).\nReason: {reason}"
+            )
+        except (discord.Forbidden, discord.HTTPException):
+            pass
 
     @commands.hybrid_command(name="unmute", description="Removes a member's mute.")
     @commands.guild_only()
