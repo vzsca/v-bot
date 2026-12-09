@@ -179,7 +179,12 @@ def _get_bot_pid() -> int | None:
             _clear_pid_files()
             return None
         return pid
-    except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+    except psutil.AccessDenied:
+        # Lack of permission is not proof that the process is gone. Keep its
+        # identity metadata so a later panel run can verify it with sufficient
+        # privileges instead of losing track of a potentially live bot.
+        return None
+    except (psutil.NoSuchProcess, psutil.ZombieProcess):
         _clear_pid_files()
         return None
 
