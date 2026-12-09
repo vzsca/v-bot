@@ -19,19 +19,32 @@ logger = logging.getLogger("v-bot")
 class DangerousSafeCog(commands.Cog, name="Sensitive"):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
+        self._context_keys: dict[int, tuple[str, int]] = {}
 
     @staticmethod
     def _running_key(ctx: commands.Context) -> tuple[str, int]:
         return (ctx.command.qualified_name, ctx.guild.id if ctx.guild else ctx.author.id)
+
+    def _release_running_command(self, ctx: commands.Context) -> None:
+        # Only release a lock acquired by this exact invocation. A concurrent
+        # invocation rejected by cog_before_invoke must not unlock the active one.
+        key = self._context_keys.pop(id(ctx), None)
+        if key is not None:
+            state.running_commands.discard(key)
 
     async def cog_before_invoke(self, ctx: commands.Context):
         key = self._running_key(ctx)
         if key in state.running_commands:
             raise exceptions.CommandAlreadyRunning()
         state.running_commands.add(key)
+        self._context_keys[id(ctx)] = key
 
     async def cog_after_invoke(self, ctx: commands.Context):
-        state.running_commands.discard(self._running_key(ctx))
+        self._release_running_command(ctx)
+
+    async def cog_command_error(self, ctx: commands.Context, error: Exception) -> None:
+        # after_invoke is not guaranteed to run when a command callback raises.
+        self._release_running_command(ctx)
 
     @commands.command(name="spam")
     @commands.guild_only()
