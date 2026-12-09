@@ -1,5 +1,6 @@
 """Moderation-only report logging commands."""
 
+import asyncio
 import logging
 from datetime import datetime
 
@@ -29,7 +30,8 @@ class WarmCog(commands.Cog, name="Reports"):
             await ctx.send("❌ Bot accounts cannot be reported with this command.")
             return
 
-        saved, report = warm_store.add(
+        saved, report = await asyncio.to_thread(
+            warm_store.add,
             guild_id=ctx.guild.id,
             target_id=member.id,
             reporter_id=ctx.author.id,
@@ -55,7 +57,7 @@ class WarmCog(commands.Cog, name="Reports"):
     @checks.kill_switch_required()
     async def list_warm(self, ctx: commands.Context, member: discord.Member):
         """Show all stored reports for a member."""
-        reports = warm_store.for_target(ctx.guild.id, member.id)
+        reports = await asyncio.to_thread(warm_store.for_target, ctx.guild.id, member.id)
         if not reports:
             await ctx.send(f"ℹ️ Aucun warm enregistré pour {member.mention}.", allowed_mentions=discord.AllowedMentions.none())
             return
@@ -106,7 +108,8 @@ class WarmCog(commands.Cog, name="Reports"):
                 numbers.append(int(raw_number))
             numbers = sorted(set(numbers))
 
-        deleted, reports = warm_store.delete_reports_for_target(
+        deleted, reports = await asyncio.to_thread(
+            warm_store.delete_reports_for_target,
             guild_id=ctx.guild.id,
             target_id=member.id,
             report_numbers=numbers,
