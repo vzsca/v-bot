@@ -9,6 +9,14 @@ from state import state
 SNIPE_RETENTION_SECONDS = 15 * 60
 
 
+def _format_attachment_list(attachments: list[str]) -> str:
+    """Format attachment URLs within Discord's 1024-character embed-field limit."""
+    value = "\n".join(str(url) for url in attachments[:10])
+    if len(value) > 1024:
+        return value[:1021].rstrip() + "..."
+    return value
+
+
 class InfoCog(commands.Cog, name="Information"):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
@@ -33,7 +41,7 @@ class InfoCog(commands.Cog, name="Information"):
             embed.set_author(name=s.get("author", "Unknown"))
         attachments = s.get("attachments") or []
         if attachments:
-            embed.add_field(name="📎 Attachments", value="\n".join(attachments[:10]), inline=False)
+            embed.add_field(name="📎 Attachments", value=_format_attachment_list(attachments), inline=False)
         await ctx.send(embed=embed)
 
     @commands.hybrid_command(name="user_info", description="Displays information about a member.")
