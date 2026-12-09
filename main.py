@@ -48,9 +48,9 @@ bot.add_check(checks.global_check)
 
 async def on_command_completion(ctx):
     command_name = getattr(ctx.command, "qualified_name", "unknown")
+    # The audit trail for successful commands is recorded by EventsCog.on_command_completion;
+    # recording it here as well counted every command twice toward the burst detector.
     metrics.metrics.command(command_name, success=True)
-    if ctx.guild:
-        audit.manager.record(ctx.guild.id, ctx.author.id, command_name, success=True)
 
 
 async def on_command_error(ctx, error):
