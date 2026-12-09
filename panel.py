@@ -16,6 +16,8 @@ if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
 import security_log  # noqa: E402
+import updater  # noqa: E402
+from deps import install_requirements  # noqa: E402
 from security import issue_action_code  # noqa: E402
 from version import VERSION  # noqa: E402
 
@@ -334,6 +336,66 @@ def cmd_status() -> None:
         print(f"State: unavailable ({exc})")
 
 
+def cmd_check_updates() -> None:
+    ok, behind, ahead, message = updater.repository_status()
+    print(message)
+    if not ok:
+        print("[ERROR] Unable to check for updates.")
+    elif behind and not ahead:
+        print("Run 'update' to install the available source update.")
+    elif ahead and behind:
+        print("[ERROR] The local branch has diverged; resolve it manually before updating.")
+
+
+def cmd_update() -> None:
+    if is_running():
+        print("[ERROR] Stop v-bot before updating its source files.")
+        return
+
+    ok, behind, ahead, message = updater.repository_status()
+    print(message)
+    if not ok:
+        print("[ERROR] Update check failed.")
+        return
+    if ahead:
+        print("[ERROR] Local commits detected; automatic update is only allowed from a clean, behind main branch.")
+        return
+    if not behind:
+        print("No source update is available.")
+        return
+
+    confirmation = input(f"Update V-Bot with {behind} commit(s) from origin/main? [y/N]: ").strip().lower()
+    if confirmation not in {"y", "yes"}:
+        print("Update cancelled.")
+        return
+
+    old_commit = updater.current_commit()
+    success, changed, update_message = updater.update_code()
+    print(update_message)
+    if not success or not changed:
+        return
+
+    new_commit = updater.current_commit()
+    if updater.requirements_changed(old_commit, new_commit):
+        print("Dependency changes detected; installing the updated requirements...")
+        if not install_requirements(upgrade=False):
+            print("[ERROR] Dependency installation failed; attempting to restore the previous source revision.")
+            rolled_back, rollback_message = updater.rollback_code(old_commit)
+            print(rollback_message)
+            if rolled_back:
+                if install_requirements(upgrade=False):
+                    print("Previous source and dependency versions restored.")
+                else:
+                    print("[ERROR] Source was restored, but dependencies need manual repair.")
+            return
+
+    security_log.log_security_event(
+        f"Source updated from {old_commit[:12]} to {new_commit[:12]}",
+        actor="panel",
+    )
+    print("Update completed. Start v-bot to run the new version.")
+
+
 def cmd_uptime() -> None:
     metadata = _read_process_metadata()
     if metadata is None:
@@ -493,6 +555,8 @@ COMMANDS = [
     ("stop", "stop the bot", cmd_stop),
     ("restart", "restart the bot", cmd_restart),
     ("status", "full bot/process status", cmd_status),
+    ("check_updates", "check origin/main for source updates", cmd_check_updates),
+    ("update", "safely update source code and required dependencies", cmd_update),
     ("uptime", "show bot uptime", cmd_uptime),
     ("logs", "display bot.log", cmd_logs),
     ("security_logs", "display security.log", cmd_security_logs),
