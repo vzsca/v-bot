@@ -2,6 +2,7 @@
 Global bot events + background tasks.
 """
 
+import asyncio
 import logging
 import os
 import time
@@ -32,6 +33,7 @@ class EventsCog(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
         self._mention_cooldowns: dict[tuple[int, int], float] = {}
+        self._servers_snapshot: str | None = None
         self.clean_expired_users.start()
         self.clean_snipes.start()
 
@@ -52,15 +54,25 @@ class EventsCog(commands.Cog):
         now = time.monotonic()
         self._mention_cooldowns = {key: expiry for key, expiry in self._mention_cooldowns.items() if expiry > now}
 
-    def _write_servers_file(self):
+    @staticmethod
+    def _write_text_file(content: str) -> bool:
         try:
-            lines = [f"{g.name} (id: {g.id})" for g in self.bot.guilds]
             with open(SERVERS_FILE, "w", encoding="utf-8") as f:
-                f.write(f"{len(lines)} connected server(s):\n\n")
-                f.write("\n".join(lines))
-                f.write("\n")
+                f.write(content)
         except OSError as e:
             logger.warning("Unable to write %s: %s", SERVERS_FILE, e)
+            return False
+        return True
+
+    async def _write_servers_file(self):
+        """Refresh servers.txt off the event loop, and only when the list changed."""
+        lines = [f"{g.name} (id: {g.id})" for g in self.bot.guilds]
+        content = f"{len(lines)} connected server(s):\n\n" + "\n".join(lines) + "\n"
+        if content == self._servers_snapshot:
+            return
+        written = await asyncio.to_thread(self._write_text_file, content)
+        if written:
+            self._servers_snapshot = content
 
     @commands.Cog.listener()
     async def on_ready(self):
@@ -77,7 +89,7 @@ class EventsCog(commands.Cog):
         except Exception:
             logger.exception("Unable to set Discord status")
         logger.info("The bot is connected to %s servers.", len(self.bot.guilds))
-        self._write_servers_file()
+        await self._write_servers_file()
 
     @commands.Cog.listener()
     async def on_command_completion(self, ctx):
@@ -99,7 +111,7 @@ class EventsCog(commands.Cog):
     @commands.Cog.listener()
     async def on_guild_join(self, guild: discord.Guild):
         logger.info("Guild join: %s (%s)", guild.name, guild.id)
-        self._write_servers_file()
+        await self._write_servers_file()
         embed = discord.Embed(
             title="🤖 Thanks for adding v-bot!",
             description=(f"**v-bot** has successfully joined **{guild.name}**!\n\n"
@@ -131,7 +143,7 @@ class EventsCog(commands.Cog):
 
     @commands.Cog.listener()
     async def on_guild_remove(self, guild: discord.Guild):
-        self._write_servers_file()
+        await self._write_servers_file()
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
