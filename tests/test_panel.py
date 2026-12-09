@@ -185,3 +185,34 @@ def test_get_bot_pid_preserves_tracking_when_process_access_is_denied(monkeypatc
     assert panel._get_bot_pid() is None
     assert pid_file.read_text(encoding="utf-8") == "12345"
     assert start_file.exists()
+
+
+def test_cmd_start_refuses_duplicate_when_tracked_process_is_unverifiable(
+    monkeypatch, tmp_path, capsys
+):
+    main_file = tmp_path / "main.py"
+    main_file.write_text("# test bot entry point", encoding="utf-8")
+    python_exe = tmp_path / ("python.exe" if panel.IS_WINDOWS else "python")
+    python_exe.write_text("", encoding="utf-8")
+    pid_file = tmp_path / "bot.pid"
+    start_file = tmp_path / "bot.start"
+    pid_file.write_text("12345", encoding="utf-8")
+    start_file.write_text(
+        '{"pid":12345,"create_time":1.0,"started_at":1}', encoding="utf-8"
+    )
+    popen_calls = []
+
+    monkeypatch.setattr(panel, "ROOT", tmp_path)
+    monkeypatch.setattr(panel, "PYTHON_EXE", python_exe)
+    monkeypatch.setattr(panel, "BOT_PID_FILE", pid_file)
+    monkeypatch.setattr(panel, "BOT_START_FILE", start_file)
+    monkeypatch.setattr(panel, "is_running", lambda: False)
+    monkeypatch.setattr(
+        panel.subprocess, "Popen", lambda *args, **kwargs: popen_calls.append(args)
+    )
+
+    assert panel.cmd_start() is False
+    assert popen_calls == []
+    assert "Cannot verify the tracked bot process" in capsys.readouterr().out
+    assert pid_file.read_text(encoding="utf-8") == "12345"
+    assert start_file.exists()
