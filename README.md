@@ -27,6 +27,15 @@ The project includes a cross-platform local control panel and targets Windows, L
 - 💬 Permission-aware bot mention responses
 - 🖥️ Cross-platform local control panel
 
+## 🐳 Docker / Noscape Launcher
+
+The container runs V-Bot in the foreground as an unprivileged user. Persistent JSON state and the security audit log are stored under `/data`; mount a persistent volume at that path. Container logs are sent to stdout/stderr for the launcher to collect.
+
+The launcher manifest is `noscape-manifest.json`. The image is built on pull requests and published to GHCR only from version tags. Local runs retain the existing repository-root data and rotating file-log defaults.
+
+Twitch and YouTube integrations remain temporarily available in this repository; they will be extracted only after the separate content bot has been migrated and validated.
+
+
 ## 🚀 Installation
 
 ### Requirements
