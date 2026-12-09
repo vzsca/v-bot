@@ -1,11 +1,16 @@
 import subprocess
 
-import updater
+from app import updater
 
 
-def test_current_commit_is_a_sha_or_empty():
+def test_current_commit_is_a_sha_or_empty(monkeypatch):
+    monkeypatch.setattr(
+        updater, "_run_git",
+        lambda *args, **kwargs: subprocess.CompletedProcess(args=["git", *args], returncode=0, stdout="a" * 40, stderr=""),
+    )
     commit = updater.current_commit()
-    assert commit == "" or (len(commit) == 40 and all(char in "0123456789abcdef" for char in commit))
+    assert len(commit) == 40
+    assert all(char in "0123456789abcdef" for char in commit)
 
 
 def test_requirements_changed_returns_false_for_same_commit():
