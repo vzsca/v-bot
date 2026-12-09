@@ -20,16 +20,21 @@ def _normalize(data: object) -> dict:
     if not isinstance(reports, list):
         raise JsonStoreError(f"Invalid warm reports list in {STORE_FILE}")
     clean = []
-    for item in reports:
+    for index, item in enumerate(reports):
         if not isinstance(item, dict):
-            continue
-        if any(not isinstance(item.get(key), int) or item[key] <= 0 for key in ("guild_id", "target_id", "reporter_id")):
-            continue
+            raise JsonStoreError(f"Invalid warm report record at index {index} in {STORE_FILE}")
+        if any(
+            not isinstance(item.get(key), int)
+            or isinstance(item.get(key), bool)
+            or item[key] <= 0
+            for key in ("guild_id", "target_id", "reporter_id")
+        ):
+            raise JsonStoreError(f"Invalid warm report identifiers at index {index} in {STORE_FILE}")
         if not isinstance(item.get("created_at"), str):
-            continue
+            raise JsonStoreError(f"Invalid warm report timestamp at index {index} in {STORE_FILE}")
         reason = item.get("reason", "")
         if not isinstance(reason, str):
-            reason = ""
+            raise JsonStoreError(f"Invalid warm report reason at index {index} in {STORE_FILE}")
         clean.append({
             "guild_id": item["guild_id"],
             "target_id": item["target_id"],

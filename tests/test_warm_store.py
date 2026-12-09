@@ -91,7 +91,7 @@ def test_corrupt_json_fails_closed_instead_of_overwriting(tmp_path, monkeypatch)
     assert path.read_text(encoding="utf-8") == "{broken"
 
 
-def test_normalization_discards_invalid_records_and_bounds_fields(tmp_path, monkeypatch):
+def test_normalization_bounds_fields_for_valid_records(tmp_path, monkeypatch):
     path = _use_store(tmp_path, monkeypatch)
     path.write_text(
         json.dumps(
@@ -104,8 +104,6 @@ def test_normalization_discards_invalid_records_and_bounds_fields(tmp_path, monk
                         "created_at": "x" * 60,
                         "reason": "r" * 1200,
                     },
-                    {"guild_id": -1, "target_id": 2, "reporter_id": 3, "created_at": "now"},
-                    "not a report",
                 ]
             }
         ),
@@ -158,3 +156,24 @@ def test_delete_multiple_rejects_missing_number_without_partial_deletion(tmp_pat
 
     assert warm_store.delete_reports_for_target(1, 100, [1, 3]) == (False, [])
     assert path.read_text(encoding="utf-8") == before
+
+
+@pytest.mark.parametrize(
+    "invalid_record",
+    [
+        "not a report",
+        {"guild_id": -1, "target_id": 2, "reporter_id": 3, "created_at": "now"},
+        {"guild_id": True, "target_id": 2, "reporter_id": 3, "created_at": "now"},
+        {"guild_id": 1, "target_id": 2, "reporter_id": 3, "created_at": None},
+        {"guild_id": 1, "target_id": 2, "reporter_id": 3, "created_at": "now", "reason": []},
+    ],
+)
+def test_malformed_report_record_is_rejected_without_overwrite(tmp_path, monkeypatch, invalid_record):
+    path = _use_store(tmp_path, monkeypatch)
+    original = json.dumps({"reports": [invalid_record]})
+    path.write_text(original, encoding="utf-8")
+
+    with pytest.raises(JsonStoreError):
+        warm_store.add(1, 100, 11, "new report")
+
+    assert path.read_text(encoding="utf-8") == original
