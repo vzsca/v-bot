@@ -64,7 +64,10 @@ def test_servers_file_uses_configured_data_directory():
     import cogs.events as events
     from storage_paths import data_path
 
+    import panel
+
     assert Path(events.SERVERS_FILE) == data_path("servers.txt")
+    assert Path(panel.SERVERS_FILE) == Path(events.SERVERS_FILE)
 
 
 def test_servers_file_writer_creates_runtime_snapshot(monkeypatch, tmp_path):
