@@ -3,12 +3,12 @@
 import copy
 import logging
 import threading
-from pathlib import Path
+from storage_paths import data_path
 
 from safe_json import JsonStoreError, atomic_write, cache_put, load_cached
 
 logger = logging.getLogger("v-bot")
-CONFIG_FILE = Path(__file__).resolve().parent.parent / "annonce_config.json"
+CONFIG_FILE = data_path("annonce_config.json")
 _LOCK = threading.RLock()
 
 
