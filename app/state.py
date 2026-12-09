@@ -49,7 +49,12 @@ class BotState:
                 self.kill_switch = True
                 return
 
-            self.kill_switch = bool(data.get("kill_switch", False))
+            raw_kill_switch = data.get("kill_switch", False)
+            # Never coerce malformed persisted values: e.g. the string "false"
+            # is truthy in Python and would silently enable the emergency lock.
+            self.kill_switch = (
+                raw_kill_switch if isinstance(raw_kill_switch, bool) else True
+            )
             raw_disabled = data.get("disabled_guilds", [])
             if isinstance(raw_disabled, list):
                 self.disabled_guilds = {
