@@ -57,3 +57,38 @@ def test_owner_mention_help_lists_existing_owner_commands(monkeypatch):
     assert "?killswitch" in rendered
     assert "?owner_list" in rendered
     assert "?status" not in rendered
+
+def test_servers_file_uses_configured_data_directory():
+    from pathlib import Path
+
+    import cogs.events as events
+    from storage_paths import data_path
+
+    assert Path(events.SERVERS_FILE) == data_path("servers.txt")
+
+
+def test_servers_file_writer_creates_runtime_snapshot(monkeypatch, tmp_path):
+    import asyncio
+
+    import cogs.events as events
+
+    target = tmp_path / "runtime" / "servers.txt"
+    monkeypatch.setattr(events, "SERVERS_FILE", target)
+
+    cog = events.EventsCog.__new__(events.EventsCog)
+    cog.bot = SimpleNamespace(
+        guilds=[
+            SimpleNamespace(name="Example", id=123),
+            SimpleNamespace(name="Second", id=456),
+        ]
+    )
+    cog._servers_snapshot = None
+
+    asyncio.run(cog._write_servers_file())
+
+    assert target.read_text(encoding="utf-8") == (
+        "2 connected server(s):\\n\\n"
+        "Example (id: 123)\\n"
+        "Second (id: 456)\\n"
+    )
+    assert cog._servers_snapshot is not None
