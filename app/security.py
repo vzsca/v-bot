@@ -54,8 +54,9 @@ def _save_codes(codes: list[dict]) -> None:
 
 def issue_action_code(action: str) -> tuple[str, int]:
     """Create a short-lived one-time code bound to one sensitive action."""
-    if not action or not isinstance(action, str):
+    if not isinstance(action, str) or not action.strip():
         raise ValueError("action must be a non-empty string")
+    action = action.strip()
     code = f"{secrets.randbelow(900_000) + 100_000:06d}"
     expires_at = int(time.time() + config.ACTION_CODE_TTL)
     with _ACTION_CODE_LOCK:
