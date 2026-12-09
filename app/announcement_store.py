@@ -5,7 +5,7 @@ import logging
 import threading
 from pathlib import Path
 
-from safe_json import JsonStoreError, atomic_write, load_object
+from safe_json import JsonStoreError, atomic_write, cache_put, load_cached
 
 logger = logging.getLogger("v-bot")
 CONFIG_FILE = Path(__file__).resolve().parent.parent / "annonce_config.json"
@@ -31,22 +31,25 @@ def _normalize(data: object) -> dict:
 
 
 def _load_unlocked() -> dict:
-    data = load_object(CONFIG_FILE, {"announcements": []})
-    return _normalize(data)
+    """Return the cached, normalized store (shared: callers must copy before mutating)."""
+    return load_cached(CONFIG_FILE, {"announcements": []}, _normalize)
 
 
 def _save_unlocked(data: dict) -> bool:
+    clean = _normalize(data)
     try:
-        atomic_write(CONFIG_FILE, _normalize(data))
-        return True
+        atomic_write(CONFIG_FILE, clean)
     except JsonStoreError:
         logger.exception("Unable to atomically save announcement configuration.")
         return False
+    cache_put(CONFIG_FILE, clean)
+    return True
 
 
 def load() -> dict:
+    """Return a private copy that the caller may modify."""
     with _LOCK:
-        return _load_unlocked()
+        return copy.deepcopy(_load_unlocked())
 
 
 def save(data: dict) -> bool:
@@ -56,18 +59,18 @@ def save(data: dict) -> bool:
 
 def transaction(mutator) -> tuple[bool, object]:
     with _LOCK:
-        data = _load_unlocked()
-        working = copy.deepcopy(data)
+        working = copy.deepcopy(_load_unlocked())
         result = mutator(working)
         if not _save_unlocked(working):
             return False, None
-        data.clear()
-        data.update(working)
         return True, result
 
 
 def for_guild(data: dict, guild_id: int) -> list[dict]:
-    return [a for a in _normalize(data)["announcements"] if a["guild_id"] == guild_id]
+    return [
+        a for a in data.get("announcements", [])
+        if isinstance(a, dict) and a.get("guild_id") == guild_id and isinstance(a.get("id"), int)
+    ]
 
 
 def find(data: dict, guild_id: int, announcement_id: int) -> dict | None:
