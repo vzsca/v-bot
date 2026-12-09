@@ -29,7 +29,7 @@ def test_temp_owner_expires():
 
 def test_kill_switch_enable_fails_closed_when_persistence_fails(monkeypatch):
     state = BotState()
-    monkeypatch.setattr(state, "_save_persistent_state", lambda: False)
+    monkeypatch.setattr(BotState, "_save_persistent_state", lambda self: False)
 
     assert not state.set_kill_switch(True)
     assert state.kill_switch is True
