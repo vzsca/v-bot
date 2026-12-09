@@ -80,10 +80,6 @@ class HelpCog(commands.Cog, name="Help"):
             )
         )
 
-    @staticmethod
-    def has_admin_access(context) -> bool:
-        return bool(context.guild and HelpCog._user(context).guild_permissions.administrator)
-
     def category_order(self, context) -> list[str]:
         categories = ["general"]
         if self.has_moderation_access(context):
