@@ -1,12 +1,11 @@
 """Persistent, guild-scoped storage for moderation reports (warm)."""
 
-import copy
 import logging
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
-from safe_json import JsonStoreError, atomic_write, load_object
+from safe_json import JsonStoreError, atomic_write, cache_put, load_cached
 
 logger = logging.getLogger("v-bot")
 STORE_FILE = Path(__file__).resolve().parent.parent / "warm_reports.json"
@@ -41,24 +40,34 @@ def _normalize(data: object) -> dict:
     return {"reports": clean}
 
 
-def _load_unlocked() -> dict:
-    return _normalize(load_object(STORE_FILE, {"reports": []}))
+def _snapshot() -> dict:
+    """Shared, read-only view of the store: never mutate it, build new lists instead."""
+    return load_cached(STORE_FILE, {"reports": []}, _normalize)
 
 
-def _save_unlocked(data: dict) -> bool:
+def _save_unlocked(reports: list[dict]) -> bool:
+    """Persist already-normalized reports and refresh the cache on success."""
+    data = {"reports": reports}
     try:
-        atomic_write(STORE_FILE, _normalize(data), mode=0o600)
-        return True
+        atomic_write(STORE_FILE, data, mode=0o600)
     except JsonStoreError:
         logger.exception("Unable to persist warm reports.")
         return False
+    cache_put(STORE_FILE, data)
+    return True
+
+
+def _target_indices(reports: list[dict], guild_id: int, target_id: int) -> list[int]:
+    return [
+        index for index, report in enumerate(reports)
+        if report["guild_id"] == guild_id and report["target_id"] == target_id
+    ]
 
 
 def add(guild_id: int, target_id: int, reporter_id: int, reason: str = "") -> tuple[bool, dict | None]:
     with _LOCK:
-        data = _load_unlocked()
-        guild_reports = [r for r in data["reports"] if r["guild_id"] == guild_id]
-        if len(guild_reports) >= MAX_REPORTS_PER_GUILD:
+        reports = _snapshot()["reports"]
+        if sum(1 for r in reports if r["guild_id"] == guild_id) >= MAX_REPORTS_PER_GUILD:
             return False, None
         report = {
             "guild_id": guild_id,
@@ -67,11 +76,9 @@ def add(guild_id: int, target_id: int, reporter_id: int, reason: str = "") -> tu
             "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "reason": reason.strip()[:1000],
         }
-        working = copy.deepcopy(data)
-        working["reports"].append(report)
-        if not _save_unlocked(working):
+        if not _save_unlocked([*reports, report]):
             return False, None
-        return True, report
+        return True, dict(report)
 
 
 def delete_for_target(guild_id: int, target_id: int, report_number: int) -> tuple[bool, dict | None]:
@@ -79,29 +86,22 @@ def delete_for_target(guild_id: int, target_id: int, report_number: int) -> tupl
     if report_number < 1:
         return False, None
     with _LOCK:
-        data = _load_unlocked()
-        matching_indices = [
-            index for index, report in enumerate(data["reports"])
-            if report["guild_id"] == guild_id and report["target_id"] == target_id
-        ]
+        reports = _snapshot()["reports"]
+        matching_indices = _target_indices(reports, guild_id, target_id)
         if report_number > len(matching_indices):
             return False, None
         store_index = matching_indices[report_number - 1]
-        removed = dict(data["reports"][store_index])
-        working = copy.deepcopy(data)
-        del working["reports"][store_index]
-        if not _save_unlocked(working):
+        removed = dict(reports[store_index])
+        remaining = reports[:store_index] + reports[store_index + 1:]
+        if not _save_unlocked(remaining):
             return False, None
         return True, removed
 
 
 def for_target(guild_id: int, target_id: int) -> list[dict]:
     with _LOCK:
-        data = _load_unlocked()
-        return [
-            dict(report) for report in data["reports"]
-            if report["guild_id"] == guild_id and report["target_id"] == target_id
-        ]
+        reports = _snapshot()["reports"]
+        return [dict(reports[i]) for i in _target_indices(reports, guild_id, target_id)]
 
 
 def delete_reports_for_target(
@@ -116,11 +116,8 @@ def delete_reports_for_target(
         return False, []
 
     with _LOCK:
-        data = _load_unlocked()
-        matching_indices = [
-            index for index, report in enumerate(data["reports"])
-            if report["guild_id"] == guild_id and report["target_id"] == target_id
-        ]
+        reports = _snapshot()["reports"]
+        matching_indices = _target_indices(reports, guild_id, target_id)
         if report_numbers is None:
             selected_numbers = list(range(1, len(matching_indices) + 1))
         else:
@@ -131,18 +128,9 @@ def delete_reports_for_target(
         if not selected_numbers:
             return False, []
 
-        selected_store_indices = {
-            matching_indices[number - 1] for number in selected_numbers
-        }
-        removed = [
-            dict(data["reports"][index])
-            for index in sorted(selected_store_indices)
-        ]
-        working = copy.deepcopy(data)
-        working["reports"] = [
-            report for index, report in enumerate(working["reports"])
-            if index not in selected_store_indices
-        ]
-        if not _save_unlocked(working):
+        selected_store_indices = {matching_indices[number - 1] for number in selected_numbers}
+        removed = [dict(reports[index]) for index in sorted(selected_store_indices)]
+        remaining = [r for index, r in enumerate(reports) if index not in selected_store_indices]
+        if not _save_unlocked(remaining):
             return False, []
         return True, removed
