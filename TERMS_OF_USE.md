@@ -65,14 +65,13 @@ You are responsible for keeping all credentials used by v-bot private.
 This includes, but is not limited to:
 
 - Discord bot tokens.
-- Twitch Client IDs and Client Secrets.
 - Other API keys or credentials.
 
 Never commit secrets to Git or publish them publicly.
 
 The project provides `.env.example` as a template for configuration. Your actual `.env` file should remain private.
 
-## 7. Third-Party Services
+## 6. Third-Party Services
 
 v-bot may interact with third-party services, including Discord.
 
@@ -80,7 +79,7 @@ These services are operated independently from v-bot.
 
 Your use of third-party services remains subject to their respective terms, policies, and guidelines.
 
-## 8. Security
+## 7. Security
 
 You are responsible for securing your own installation of v-bot.
 
@@ -95,7 +94,7 @@ This includes keeping the following private:
 
 The maintainers are not responsible for unauthorized access resulting from insecure configuration or exposed credentials.
 
-## 9. No Warranty
+## 8. No Warranty
 
 v-bot is provided **"as is"** and **"as available"**, without warranties of any kind.
 
@@ -103,17 +102,16 @@ The maintainers do not guarantee that:
 
 - The bot will always function correctly.
 - The bot will remain compatible with Discord or third-party APIs.
-- Twitch notifications will always be delivered immediately.
 - Commands will always execute successfully.
 - The software will be free of bugs or interruptions.
 
-## 10. Limitation of Liability
+## 9. Limitation of Liability
 
 To the maximum extent permitted by applicable law, the maintainers of v-bot are not responsible for damages, losses, account actions, server disruptions, or other consequences resulting from the use or misuse of the software.
 
 You are responsible for your own installation and use of v-bot.
 
-## 11. Changes to the Project
+## 10. Changes to the Project
 
 The v-bot project may be modified, updated, or discontinued at any time.
 
@@ -121,17 +119,16 @@ Features, commands, APIs, and configuration options may change without notice.
 
 These Terms of Use may also be updated when necessary.
 
-## 12. Compliance
+## 11. Compliance
 
 By using v-bot, you agree to comply with:
 
 - Applicable laws and regulations.
 - Discord's Terms of Service.
 - Discord's Community Guidelines.
-- Applicable Twitch policies when using the Twitch integration.
 - Any rules established by the server or community where the bot is installed.
 
-## 13. Contact
+## 12. Contact
 
 For questions, bug reports, or concerns regarding v-bot, please use the project's GitHub repository:
 
