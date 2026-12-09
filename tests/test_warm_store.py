@@ -101,7 +101,7 @@ def test_normalization_bounds_fields_for_valid_records(tmp_path, monkeypatch):
                         "guild_id": 1,
                         "target_id": 2,
                         "reporter_id": 3,
-                        "created_at": "x" * 60,
+                        "created_at": "2026-12-09T10:11:12.123456+01:00",
                         "reason": "r" * 1200,
                     },
                 ]
@@ -113,7 +113,7 @@ def test_normalization_bounds_fields_for_valid_records(tmp_path, monkeypatch):
     reports = warm_store.for_target(1, 2)
 
     assert len(reports) == 1
-    assert len(reports[0]["created_at"]) == 40
+    assert reports[0]["created_at"] == "2026-12-09T09:11:12+00:00"
     assert len(reports[0]["reason"]) == 1000
 
 
@@ -175,5 +175,34 @@ def test_malformed_report_record_is_rejected_without_overwrite(tmp_path, monkeyp
 
     with pytest.raises(JsonStoreError):
         warm_store.add(1, 100, 11, "new report")
+
+    assert path.read_text(encoding="utf-8") == original
+
+
+@pytest.mark.parametrize(
+    "created_at",
+    [
+        "not-a-date",
+        "",
+        "2026-12-09T10:11:12",
+        "2026-99-99T10:11:12+00:00",
+    ],
+)
+def test_malformed_report_timestamp_is_rejected_without_overwrite(
+    tmp_path, monkeypatch, created_at
+):
+    path = _use_store(tmp_path, monkeypatch)
+    record = {
+        "guild_id": 1,
+        "target_id": 2,
+        "reporter_id": 3,
+        "created_at": created_at,
+        "reason": "existing report",
+    }
+    original = json.dumps({"reports": [record]})
+    path.write_text(original, encoding="utf-8")
+
+    with pytest.raises(JsonStoreError):
+        warm_store.add(1, 2, 4, "new report")
 
     assert path.read_text(encoding="utf-8") == original

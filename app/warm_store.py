@@ -30,8 +30,18 @@ def _normalize(data: object) -> dict:
             for key in ("guild_id", "target_id", "reporter_id")
         ):
             raise JsonStoreError(f"Invalid warm report identifiers at index {index} in {STORE_FILE}")
-        if not isinstance(item.get("created_at"), str):
+        created_at = item.get("created_at")
+        if not isinstance(created_at, str):
             raise JsonStoreError(f"Invalid warm report timestamp at index {index} in {STORE_FILE}")
+        try:
+            parsed_timestamp = datetime.fromisoformat(created_at)
+            if parsed_timestamp.tzinfo is None or parsed_timestamp.utcoffset() is None:
+                raise ValueError("timestamp must include a timezone")
+            normalized_timestamp = parsed_timestamp.astimezone(timezone.utc).isoformat(timespec="seconds")
+        except (OverflowError, ValueError):
+            raise JsonStoreError(
+                f"Invalid warm report timestamp at index {index} in {STORE_FILE}"
+            ) from None
         reason = item.get("reason", "")
         if not isinstance(reason, str):
             raise JsonStoreError(f"Invalid warm report reason at index {index} in {STORE_FILE}")
@@ -39,7 +49,7 @@ def _normalize(data: object) -> dict:
             "guild_id": item["guild_id"],
             "target_id": item["target_id"],
             "reporter_id": item["reporter_id"],
-            "created_at": item["created_at"][:40],
+            "created_at": normalized_timestamp,
             "reason": reason[:1000],
         })
     return {"reports": clean}
