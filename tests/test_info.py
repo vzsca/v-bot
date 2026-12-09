@@ -20,7 +20,7 @@ def test_snipe_attachment_field_preserves_short_attachment_list():
         "https://cdn.example.invalid/two.png",
     ]
 
-    assert _format_attachment_list(attachments) == "\\n".join(attachments)
+    assert _format_attachment_list(attachments) == "\n".join(attachments)
 
 
 def test_snipe_attachment_field_only_includes_first_ten_attachments():
