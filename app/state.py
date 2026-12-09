@@ -102,12 +102,17 @@ class BotState:
         return True
 
     def set_kill_switch(self, enabled: bool) -> bool:
+        """Persist the kill switch, failing closed when enabling cannot be saved."""
         with _STATE_LOCK:
             previous = self.kill_switch
-            self.kill_switch = bool(enabled)
+            requested = bool(enabled)
+            self.kill_switch = requested
             if self._save_persistent_state():
                 return True
-            self.kill_switch = previous
+            # Enabling is an emergency safety action: keep it active in memory
+            # even if disk persistence fails. Disabling must never bypass a
+            # previously active kill switch when persistence fails.
+            self.kill_switch = True if requested else previous
             return False
 
     def set_guild_disabled(self, guild_id: int, disabled: bool) -> bool:

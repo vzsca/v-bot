@@ -27,6 +27,31 @@ def test_temp_owner_expires():
     assert (123, 456) not in state.temp_authorized_users
 
 
+def test_kill_switch_enable_fails_closed_when_persistence_fails(monkeypatch):
+    state = BotState()
+    monkeypatch.setattr(BotState, "_save_persistent_state", lambda self: False)
+
+    assert not state.set_kill_switch(True)
+    assert state.kill_switch is True
+
+
+def test_kill_switch_disable_failure_preserves_enabled_state(monkeypatch):
+    state = BotState()
+    state.kill_switch = True
+    monkeypatch.setattr(BotState, "_save_persistent_state", lambda self: False)
+
+    assert not state.set_kill_switch(False)
+    assert state.kill_switch is True
+
+
+def test_kill_switch_disable_failure_does_not_enable_an_inactive_switch(monkeypatch):
+    state = BotState()
+    monkeypatch.setattr(BotState, "_save_persistent_state", lambda self: False)
+
+    assert not state.set_kill_switch(False)
+    assert state.kill_switch is False
+
+
 def test_snipe_bucket_respects_limit():
     state = BotState()
     for i in range(4):
