@@ -86,9 +86,10 @@ def test_servers_file_writer_creates_runtime_snapshot(monkeypatch, tmp_path):
 
     asyncio.run(cog._write_servers_file())
 
-    assert target.read_text(encoding="utf-8") == (
-        "2 connected server(s):\\n\\n"
-        "Example (id: 123)\\n"
-        "Second (id: 456)\\n"
-    )
+    assert target.read_text(encoding="utf-8").splitlines() == [
+        "2 connected server(s):",
+        "",
+        "Example (id: 123)",
+        "Second (id: 456)",
+    ]
     assert cog._servers_snapshot is not None
