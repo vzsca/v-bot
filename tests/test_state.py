@@ -38,7 +38,7 @@ def test_kill_switch_enable_fails_closed_when_persistence_fails(monkeypatch):
 def test_kill_switch_disable_failure_preserves_enabled_state(monkeypatch):
     state = BotState()
     state.kill_switch = True
-    monkeypatch.setattr(state, "_save_persistent_state", lambda: False)
+    monkeypatch.setattr(BotState, "_save_persistent_state", lambda self: False)
 
     assert not state.set_kill_switch(False)
     assert state.kill_switch is True
@@ -46,7 +46,7 @@ def test_kill_switch_disable_failure_preserves_enabled_state(monkeypatch):
 
 def test_kill_switch_disable_failure_does_not_enable_an_inactive_switch(monkeypatch):
     state = BotState()
-    monkeypatch.setattr(state, "_save_persistent_state", lambda: False)
+    monkeypatch.setattr(BotState, "_save_persistent_state", lambda self: False)
 
     assert not state.set_kill_switch(False)
     assert state.kill_switch is False
