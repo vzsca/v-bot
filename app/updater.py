@@ -96,7 +96,19 @@ def rollback_code(commit: str) -> tuple[bool, str]:
     """
     if not commit:
         return False, "No rollback commit is available."
-    result = _run_git("reset", "--hard", commit)
+
+    status = _run_git("status", "--porcelain")
+    if status.returncode != 0:
+        return False, status.stderr.strip() or "Unable to inspect the Git working tree."
+    tracked_changes = [line for line in status.stdout.splitlines() if line and not line.startswith("??")]
+    if tracked_changes:
+        return False, "Tracked local modifications detected; rollback aborted to avoid overwriting them."
+
+    verified = _run_git("rev-parse", "--verify", "--quiet", f"{commit}^{{commit}}")
+    if verified.returncode != 0:
+        return False, "Rollback target is not a valid Git commit."
+
+    result = _run_git("reset", "--hard", verified.stdout.strip())
     if result.returncode != 0:
         return False, result.stderr.strip() or "Unable to rollback source code."
     return True, f"Source code rolled back to {commit[:7]}."
