@@ -1,5 +1,6 @@
 """Commands reserved for bot owners."""
 
+import asyncio
 import logging
 import time
 
@@ -69,14 +70,14 @@ class OwnerCog(commands.Cog, name="Owner"):
             return
         normalized = mode.lower()
         if normalized in ("true", "on", "1"):
-            if not state.set_kill_switch(True):
+            if not await asyncio.to_thread(state.set_kill_switch, True):
                 await ctx.send("❌ Kill switch could not be persisted. State was kept enabled in memory.")
                 return
             security_log.log_security_event("Kill switch ENABLED", actor=f"{ctx.author} ({ctx.author.id})")
             await ctx.send("🚨 Kill switch ENABLED and persisted.")
             return
         if normalized in ("false", "off", "0"):
-            if not state.set_kill_switch(False):
+            if not await asyncio.to_thread(state.set_kill_switch, False):
                 await ctx.send("❌ Kill switch could not be persisted. It remains enabled.")
                 return
             security_log.log_security_event("Kill switch DISABLED", actor=f"{ctx.author} ({ctx.author.id})")
@@ -91,7 +92,7 @@ class OwnerCog(commands.Cog, name="Owner"):
     async def toggle_guild(self, ctx):
         guild_id = ctx.guild.id
         disabled = guild_id not in state.disabled_guilds
-        if not state.set_guild_disabled(guild_id, disabled):
+        if not await asyncio.to_thread(state.set_guild_disabled, guild_id, disabled):
             await ctx.send("❌ Server state could not be persisted. No change was applied.")
             return
         if disabled:
