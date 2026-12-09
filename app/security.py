@@ -30,11 +30,22 @@ def _code_hash(code: str) -> str:
 def _load_codes() -> list[dict]:
     data = load_object(_ACTION_CODE_FILE, {})
     if not isinstance(data, dict):
-        return []
+        raise JsonStoreError("Invalid action-code store: expected a JSON object")
     codes = data.get("codes", [])
     if not isinstance(codes, list):
-        return []
-    return [item for item in codes if isinstance(item, dict)]
+        raise JsonStoreError("Invalid action-code store: 'codes' must be a list")
+    for index, item in enumerate(codes):
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("code_hash"), str)
+            or not re.fullmatch(r"[0-9a-f]{64}", item["code_hash"])
+            or not isinstance(item.get("action"), str)
+            or not item["action"].strip()
+            or not isinstance(item.get("expires_at"), int)
+            or isinstance(item.get("expires_at"), bool)
+        ):
+            raise JsonStoreError(f"Invalid action-code record at index {index}")
+    return codes
 
 
 def _save_codes(codes: list[dict]) -> None:

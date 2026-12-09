@@ -1,5 +1,7 @@
 import os
 
+import pytest
+
 os.environ.setdefault("DISCORD_TOKEN", "ci-dummy-token")
 os.environ.setdefault("OWNER_PRINCIPAL_ID", "1")
 os.environ.setdefault("OWNERS_SECONDARY_IDS", "")
@@ -84,3 +86,32 @@ def test_corrupt_action_code_store_rejects_code_consumption(tmp_path, monkeypatc
 
     with pytest.raises(JsonStoreError):
         security._consume_action_code("123456", "raid")
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        [],
+        {"codes": "not-a-list"},
+        {"codes": [None]},
+        {"codes": [{"code_hash": "bad", "action": "raid", "expires_at": 123}]},
+        {"codes": [{"code_hash": "a" * 64, "action": "", "expires_at": 123}]},
+        {"codes": [{"code_hash": "a" * 64, "action": "raid", "expires_at": True}]},
+    ],
+)
+def test_invalid_action_code_schema_is_rejected_without_overwrite(tmp_path, monkeypatch, payload):
+    import json
+    import pytest
+
+    from safe_json import JsonStoreError
+
+    security = _security_module()
+    store = tmp_path / "action_codes.json"
+    original = json.dumps(payload)
+    store.write_text(original, encoding="utf-8")
+    monkeypatch.setattr(security, "_ACTION_CODE_FILE", store)
+
+    with pytest.raises(JsonStoreError):
+        security.issue_action_code("raid")
+
+    assert store.read_text(encoding="utf-8") == original
