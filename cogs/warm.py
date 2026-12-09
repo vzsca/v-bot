@@ -13,6 +13,27 @@ import warm_store
 logger = logging.getLogger("v-bot")
 
 
+def _build_warm_page_embed(guild, member, reports, start_index: int, page_number: int, total_pages: int) -> discord.Embed:
+    """Build a Discord-safe page of at most five moderation reports."""
+    embed = discord.Embed(
+        title=f"📋 WARM • {member}",
+        description="Signalements enregistrés sur ce serveur.",
+        color=discord.Color.orange(),
+    )
+    for index, report in enumerate(reports, start=start_index):
+        reporter = guild.get_member(report["reporter_id"])
+        reporter_text = reporter.mention if reporter else f"ID {report['reporter_id']} (membre absent)"
+        reason = report["reason"] or "Aucune raison précisée."
+        # Keep each field below Discord's 1024-character field-value limit.
+        embed.add_field(
+            name=f"#{index} • {report['created_at']}",
+            value=f"**Auteur :** {reporter_text}\\n**Raison :** {reason[:900]}",
+            inline=False,
+        )
+    embed.set_footer(text=f"Utilisateur ID : {member.id} • Page {page_number}/{total_pages}")
+    return embed
+
+
 class WarmCog(commands.Cog, name="Reports"):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
@@ -62,22 +83,18 @@ class WarmCog(commands.Cog, name="Reports"):
             await ctx.send(f"ℹ️ Aucun warm enregistré pour {member.mention}.", allowed_mentions=discord.AllowedMentions.none())
             return
 
-        for start in range(0, len(reports), 8):
-            embed = discord.Embed(
-                title=f"📋 WARM • {member}",
-                description=f"{len(reports)} signalement(s) enregistré(s) sur ce serveur.",
-                color=discord.Color.orange(),
+        reports_per_embed = 5
+        total_pages = (len(reports) + reports_per_embed - 1) // reports_per_embed
+        for start in range(0, len(reports), reports_per_embed):
+            page_reports = reports[start:start + reports_per_embed]
+            embed = _build_warm_page_embed(
+                ctx.guild,
+                member,
+                page_reports,
+                start + 1,
+                start // reports_per_embed + 1,
+                total_pages,
             )
-            for index, report in enumerate(reports[start:start + 8], start=start + 1):
-                reporter = ctx.guild.get_member(report["reporter_id"])
-                reporter_text = reporter.mention if reporter else f"ID {report['reporter_id']} (membre absent)"
-                reason = report["reason"] or "Aucune raison précisée."
-                embed.add_field(
-                    name=f"#{index} • {report['created_at']}",
-                    value=f"**Auteur :** {reporter_text}\n**Raison :** {reason[:1000]}",
-                    inline=False,
-                )
-            embed.set_footer(text=f"Utilisateur ID : {member.id} • Page {start // 8 + 1}")
             await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
 
