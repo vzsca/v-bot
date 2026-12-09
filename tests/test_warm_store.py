@@ -206,3 +206,26 @@ def test_malformed_report_timestamp_is_rejected_without_overwrite(
         warm_store.add(1, 2, 4, "new report")
 
     assert path.read_text(encoding="utf-8") == original
+
+
+def test_warm_report_page_respects_discord_embed_limits():
+    from types import SimpleNamespace
+
+    from cogs.warm import _build_warm_page_embed
+
+    guild = SimpleNamespace(get_member=lambda user_id: None)
+    member = SimpleNamespace(id=42, __str__=lambda self: "Target")
+    reports = [
+        {
+            "reporter_id": 100 + index,
+            "created_at": "2026-12-09T10:11:12+00:00",
+            "reason": "r" * 1000,
+        }
+        for index in range(5)
+    ]
+
+    embed = _build_warm_page_embed(guild, member, reports, 1, 1, 2)
+
+    assert len(embed.fields) == 5
+    assert all(len(field.value) <= 1024 for field in embed.fields)
+    assert len(embed) <= 6000
