@@ -220,8 +220,9 @@ class EventsCog(commands.Cog):
             name="🛠️ Useful commands",
             value=(
                 f"`{config.PREFIXES[0]}help owner` — owner commands\n"
+                f"`{config.PREFIXES[0]}servers` — manage connected servers\n"
                 f"`{config.PREFIXES[0]}killswitch` — emergency bot control\n"
-                f"`{config.PREFIXES[0]}status` — bot/runtime information"
+                f"`{config.PREFIXES[0]}owner_list` — list server authorizations"
             ),
             inline=False,
         )
