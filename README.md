@@ -140,7 +140,7 @@ Temporary authorizations are scoped to a guild and automatically expire.
 
 ## 📡 Content announcements
 
-Twitch live-stream and YouTube upload announcements have moved to [Noscape Bot 3](https://github.com/vzsca/noscape-bot-3), which owns the platform polling, API credentials, announcement templates and content-specific configuration.
+Twitch live-stream and YouTube upload announcements have moved to [Noscape Bot 3](https://github.com/vzsca/noscape-bot-3), which owns the platform polling, API credentials, announcement templates and content-specific configuration. See [the migration guide](docs/MIGRATION-CONTENT-BOT.md) to transfer existing announcement definitions and per-server credentials.
 
 ## 💬 Permission-aware help system
 
