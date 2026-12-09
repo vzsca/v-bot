@@ -36,3 +36,86 @@ def test_cmd_start_keeps_bot_output_out_of_panel_terminal(monkeypatch, tmp_path)
         assert captured["creationflags"] == subprocess.CREATE_NO_WINDOW
     else:
         assert captured["start_new_session"] is True
+
+
+
+def test_cmd_check_updates_reports_available_commits(monkeypatch, capsys):
+    monkeypatch.setattr(
+        panel.updater,
+        "repository_status",
+        lambda: (True, 2, 0, "2 update(s) available from origin/main."),
+    )
+
+    panel.cmd_check_updates()
+
+    output = capsys.readouterr().out
+    assert "2 update(s) available" in output
+    assert "Run 'update'" in output
+
+
+def test_cmd_update_refuses_to_run_while_bot_is_active(monkeypatch, capsys):
+    monkeypatch.setattr(panel, "is_running", lambda: True)
+    monkeypatch.setattr(
+        panel.updater,
+        "repository_status",
+        lambda: (_ for _ in ()).throw(AssertionError("must not check or update")),
+    )
+
+    panel.cmd_update()
+
+    assert "Stop v-bot before updating" in capsys.readouterr().out
+
+
+def test_cmd_update_applies_fast_forward_and_logs(monkeypatch, capsys):
+    commits = iter(["a" * 40, "b" * 40])
+    monkeypatch.setattr(panel, "is_running", lambda: False)
+    monkeypatch.setattr(panel, "input", lambda prompt: "y", raising=False)
+    monkeypatch.setattr(
+        panel.updater,
+        "repository_status",
+        lambda: (True, 1, 0, "1 update(s) available from origin/main."),
+    )
+    monkeypatch.setattr(panel.updater, "current_commit", lambda: next(commits))
+    monkeypatch.setattr(panel.updater, "update_code", lambda: (True, True, "Source updated."))
+    monkeypatch.setattr(panel.updater, "requirements_changed", lambda old, new: False)
+    logged = []
+    monkeypatch.setattr(
+        panel.security_log,
+        "log_security_event",
+        lambda message, actor=None: logged.append((message, actor)),
+    )
+
+    panel.cmd_update()
+
+    output = capsys.readouterr().out
+    assert "Update completed" in output
+    assert logged == [(f"Source updated from {'a' * 12} to {'b' * 12}", "panel")]
+
+
+def test_cmd_update_rolls_back_when_dependency_install_fails(monkeypatch, capsys):
+    commits = iter(["a" * 40, "b" * 40])
+    installs = iter([False, True])
+    monkeypatch.setattr(panel, "is_running", lambda: False)
+    monkeypatch.setattr(panel, "input", lambda prompt: "yes", raising=False)
+    monkeypatch.setattr(
+        panel.updater,
+        "repository_status",
+        lambda: (True, 1, 0, "1 update(s) available from origin/main."),
+    )
+    monkeypatch.setattr(panel.updater, "current_commit", lambda: next(commits))
+    monkeypatch.setattr(panel.updater, "update_code", lambda: (True, True, "Source updated."))
+    monkeypatch.setattr(panel.updater, "requirements_changed", lambda old, new: True)
+    monkeypatch.setattr(panel, "install_requirements", lambda upgrade=False: next(installs))
+    rolled_back = []
+    monkeypatch.setattr(
+        panel.updater,
+        "rollback_code",
+        lambda commit: (rolled_back.append(commit) or True, "Source restored."),
+    )
+
+    panel.cmd_update()
+
+    output = capsys.readouterr().out
+    assert "Dependency installation failed" in output
+    assert "Previous source and dependency versions restored" in output
+    assert rolled_back == ["a" * 40]
