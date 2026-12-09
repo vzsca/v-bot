@@ -79,3 +79,30 @@ def test_mute_success_is_not_reported_as_failure_when_dm_http_request_fails(monk
     assert len(sent) == 1
     assert "has been muted" in sent[0]
     assert "rejected the moderation request" not in sent[0]
+
+
+def test_kick_success_is_not_reported_as_failure_when_confirmation_fails(monkeypatch):
+    class FakeMember:
+        mention = "<@42>"
+
+        async def kick(self, *, reason):
+            return None
+
+    class FakeContext:
+        author = object()
+
+        async def send(self, content, **kwargs):
+            raise discord.HTTPException(Mock(), "confirmation failed")
+
+    monkeypatch.setattr("cogs.moderation.checks.can_manage_member", lambda ctx, member: True)
+    monkeypatch.setattr("cogs.moderation.checks.can_bot_manage_member", lambda ctx, member: True)
+
+    with pytest.raises(discord.HTTPException, match="confirmation failed"):
+        asyncio.run(
+            ModerationCog.kick.callback(
+                ModerationCog.__new__(ModerationCog),
+                FakeContext(),
+                FakeMember(),
+                reason="Test reason",
+            )
+        )
