@@ -73,7 +73,7 @@ Linux/macOS:
 ./start_bot.sh
 ```
 
-The launcher prepares the Python environment and starts the local control panel.
+The launcher prepares the Python environment and starts the local control panel. The panel can check for source updates; updates are refused when tracked local modifications or a diverged Git branch are detected.
 
 ## 🖥️ Local control panel
 
@@ -217,6 +217,7 @@ v-bot/
 │   ├── security.py
 │   ├── security_log.py
 │   ├── state.py
+│   ├── storage_paths.py
 │   ├── updater.py
 │   ├── validators.py
 │   └── version.py
