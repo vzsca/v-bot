@@ -11,8 +11,9 @@ if APP_DIR not in sys.path:
     sys.path.insert(0, APP_DIR)
 
 _handlers = [logging.StreamHandler()]
-_log_file = os.getenv("VBOT_LOG_FILE", os.path.join(ROOT, "bot.log")).strip()
-if _log_file:
+_stdout_only = os.getenv("VBOT_LOG_STDOUT_ONLY", "").strip().lower() in {"1", "true", "yes", "on"}
+_log_file = os.getenv("VBOT_LOG_FILE", "bot.log").strip() or "bot.log"
+if not _stdout_only:
     from logging.handlers import RotatingFileHandler
 
     _handlers.append(
