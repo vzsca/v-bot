@@ -15,6 +15,7 @@ APP_DIR = ROOT / "app"
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
+import config  # noqa: E402  # Load .env before resolving runtime paths.
 import security_log  # noqa: E402
 import updater  # noqa: E402
 from deps import install_requirements  # noqa: E402
