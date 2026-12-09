@@ -130,3 +130,40 @@ def test_panel_uses_configured_runtime_paths():
     assert panel.LOG_FILE.name == "bot.log"
     assert isinstance(panel.LOG_FILE, Path)
 
+
+
+def test_cmd_start_kills_child_if_process_metadata_cannot_be_written(monkeypatch, tmp_path, capsys):
+    main_file = tmp_path / "main.py"
+    main_file.write_text("# test bot entry point", encoding="utf-8")
+    python_exe = tmp_path / ("python.exe" if panel.IS_WINDOWS else "python")
+    python_exe.write_text("", encoding="utf-8")
+    pid_file = tmp_path / "bot.pid"
+    start_file = tmp_path / "bot.start"
+
+    class FakeProcess:
+        pid = 12345
+        killed = False
+        waited = False
+
+        def kill(self):
+            self.killed = True
+
+        def wait(self, timeout=None):
+            self.waited = True
+            return 0
+
+    process = FakeProcess()
+    monkeypatch.setattr(panel, "ROOT", tmp_path)
+    monkeypatch.setattr(panel, "PYTHON_EXE", python_exe)
+    monkeypatch.setattr(panel, "BOT_PID_FILE", pid_file)
+    monkeypatch.setattr(panel, "BOT_START_FILE", start_file)
+    monkeypatch.setattr(panel, "is_running", lambda: False)
+    monkeypatch.setattr(panel, "_write_process_metadata", lambda pid: (_ for _ in ()).throw(OSError("disk full")))
+    monkeypatch.setattr(panel.subprocess, "Popen", lambda *args, **kwargs: process)
+
+    assert panel.cmd_start() is False
+    assert process.killed is True
+    assert process.waited is True
+    assert not pid_file.exists()
+    assert not start_file.exists()
+    assert "Failed to start the bot" in capsys.readouterr().out

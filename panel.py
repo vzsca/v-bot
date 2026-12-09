@@ -226,6 +226,7 @@ def cmd_start() -> bool:
     env = os.environ.copy()
     env["PYTHONUTF8"] = "1"
     command = [str(PYTHON_EXE), str(main_file)]
+    process = None
     try:
         # Keep the bot's stdout/stderr away from the interactive panel terminal.
         # The bot already writes structured logs to bot.log via RotatingFileHandler.
@@ -246,6 +247,18 @@ def cmd_start() -> bool:
         _write_process_metadata(process.pid)
         BOT_PID_FILE.write_text(str(process.pid), encoding="utf-8")
     except (OSError, psutil.Error) as exc:
+        # If process creation succeeded but writing its tracking metadata failed,
+        # stop the child so it cannot remain running invisibly in the background.
+        if process is not None:
+            try:
+                process.kill()
+                process.wait(timeout=5)
+            except (OSError, subprocess.SubprocessError):
+                pass
+        try:
+            _clear_pid_files()
+        except OSError:
+            pass
         print(f"[ERROR] Failed to start the bot: {exc}")
         return False
     time.sleep(2)
