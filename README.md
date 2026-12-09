@@ -84,6 +84,8 @@ start
 stop
 restart
 status
+check_updates
+update
 uptime
 logs
 security_logs
@@ -96,7 +98,7 @@ action_code
 set_prefix
 ```
 
-`status` reports the version, platform, owner configuration, bot state, PID, uptime, CPU/RAM usage, and current Git commit.
+`status` reports the version, platform, owner configuration, bot state, PID, uptime, CPU/RAM usage, and current Git commit. Use `check_updates` to inspect `origin/main`, then `update` to apply a fast-forward update while the bot is stopped. The updater refuses tracked local changes and diverged branches; if dependency installation fails after a source update, it attempts to restore the previous source revision.
 
 ### Security codes
 
