@@ -4,19 +4,26 @@ import asyncio
 import logging
 import os
 import sys
-from logging.handlers import RotatingFileHandler
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 APP_DIR = os.path.join(ROOT, "app")
 if APP_DIR not in sys.path:
     sys.path.insert(0, APP_DIR)
 
-LOG_FILE = os.path.join(ROOT, "bot.log")
-_handler = RotatingFileHandler(LOG_FILE, maxBytes=5 * 1024 * 1024, backupCount=5, encoding="utf-8")
+_handlers = [logging.StreamHandler()]
+_log_file = os.getenv("VBOT_LOG_FILE", os.path.join(ROOT, "bot.log")).strip()
+if _log_file:
+    from logging.handlers import RotatingFileHandler
+
+    _handlers.append(
+        RotatingFileHandler(
+            _log_file, maxBytes=5 * 1024 * 1024, backupCount=5, encoding="utf-8"
+        )
+    )
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-    handlers=[logging.StreamHandler(), _handler],
+    handlers=_handlers,
 )
 logger = logging.getLogger("v-bot")
 
