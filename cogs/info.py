@@ -13,7 +13,7 @@ SNIPE_RETENTION_SECONDS = 15 * 60
 
 def _format_attachment_list(attachments: list[str]) -> str:
     """Format attachment URLs within Discord's 1024-character embed-field limit."""
-    value = "\\n".join(str(url) for url in attachments[:10])
+    value = "\n".join(str(url) for url in attachments[:10])
     if len(value) > 1024:
         return value[:1021].rstrip() + "..."
     return value
