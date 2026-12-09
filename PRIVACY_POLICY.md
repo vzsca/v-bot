@@ -8,7 +8,7 @@ By installing or using v-bot, you acknowledge this Privacy Policy.
 
 ## 1. About v-bot
 
-v-bot is an open-source Discord bot that can provide moderation, server management, information, owner management, Twitch announcements, and other automation features.
+v-bot is an open-source Discord bot that can provide moderation, server management, information, owner management, and related administrative features.
 
 v-bot is normally self-hosted by the user. The bot operator is responsible for the instance they operate and for the data processed by that instance.
 
@@ -81,19 +81,11 @@ v-bot may maintain a local security log containing security-related events, such
 
 These logs are stored locally by the operator of the bot.
 
-## 6. Twitch Integration
+## 6. Moderation and Security Records
 
-If Twitch announcements are enabled, v-bot may process information related to configured Twitch channels.
+Depending on the commands used by a server's moderators and owners, v-bot may store moderation report records containing Discord server, target-user and reporter IDs, a UTC timestamp, and an optional reason. These records are stored locally by the bot operator and are scoped to the relevant Discord server.
 
-This may include:
-
-- Twitch channel identifiers or usernames.
-- Twitch stream status.
-- Twitch API information required to determine whether a configured channel is live.
-
-v-bot does not require access to a Twitch user's private messages or account password.
-
-Twitch API credentials are stored locally in the bot's `.env` configuration and should never be publicly shared.
+The bot may also store security state such as disabled-server settings, kill-switch state, and hashes of short-lived authorization codes. Plaintext authorization codes are not stored.
 
 ## 7. Credentials
 
@@ -119,7 +111,7 @@ Depending on the enabled features, local files may include:
 - `bot.log`
 - `security.log`
 - `servers.txt`
-- Configuration files such as `twitch_config.json`
+- Runtime state such as `bot_state.json`, `action_codes.json`, and `warm_reports.json`
 
 The exact information stored depends on the features enabled by the bot operator.
 
@@ -155,7 +147,7 @@ Users operating v-bot are responsible for securing their installation.
 Recommended measures include:
 
 - Keeping `.env` private.
-- Never sharing Discord or Twitch credentials.
+- Never sharing Discord credentials.
 - Restricting access to the machine hosting the bot.
 - Using appropriate file permissions.
 - Keeping dependencies updated.
@@ -166,7 +158,7 @@ No software can guarantee absolute security.
 
 ## 12. Third-Party Services
 
-v-bot relies on third-party services, including Discord and Twitch.
+v-bot relies on third-party services, including Discord.
 
 Information sent to these services is subject to their respective policies.
 
