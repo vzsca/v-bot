@@ -1,5 +1,7 @@
 import os
 
+import pytest
+
 os.environ.setdefault("DISCORD_TOKEN", "ci-dummy-token")
 os.environ.setdefault("OWNER_PRINCIPAL_ID", "1")
 os.environ.setdefault("OWNERS_SECONDARY_IDS", "")
