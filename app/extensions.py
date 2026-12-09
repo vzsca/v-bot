@@ -10,10 +10,6 @@ BASE_EXTENSIONS: tuple[str, ...] = (
     "cogs.info",
     "cogs.owner",
     "cogs.help_cog",
-    "cogs.api_config",
-    "cogs.annonce",
-    "cogs.twitch",
-    "cogs.youtube",
 )
 
 DANGEROUS_EXTENSION = "cogs.dangerous_safe"
