@@ -189,8 +189,11 @@ class ModerationCog(commands.Cog, name="Moderation"):
         if not 1 <= amount <= config.MAX_CLEAR_AMOUNT:
             await ctx.send(f"❌ Amount must be between 1 and {config.MAX_CLEAR_AMOUNT}.")
             return
+        # Prefix commands include their invocation message in the purge;
+        # slash commands do not have a message to account for.
+        purge_limit = amount + (1 if ctx.message is not None else 0)
         try:
-            await ctx.channel.purge(limit=amount + 1)
+            await ctx.channel.purge(limit=purge_limit)
             await ctx.send(f"✅ Up to {amount} messages deleted.", delete_after=5)
         except discord.Forbidden:
             await ctx.send("❌ I do not have permission to delete messages here.")
