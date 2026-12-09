@@ -53,3 +53,34 @@ def test_expired_codes_are_removed(tmp_path, monkeypatch):
 
     assert not security._consume_action_code(code, "raid")
     assert security._load_codes() == []
+
+
+def test_corrupt_action_code_store_is_not_overwritten(tmp_path, monkeypatch):
+    import pytest
+
+    from safe_json import JsonStoreError
+
+    security = _security_module()
+    store = tmp_path / "action_codes.json"
+    original = "{corrupt security data"
+    store.write_text(original, encoding="utf-8")
+    monkeypatch.setattr(security, "_ACTION_CODE_FILE", store)
+
+    with pytest.raises(JsonStoreError):
+        security.issue_action_code("raid")
+
+    assert store.read_text(encoding="utf-8") == original
+
+
+def test_corrupt_action_code_store_rejects_code_consumption(tmp_path, monkeypatch):
+    import pytest
+
+    from safe_json import JsonStoreError
+
+    security = _security_module()
+    store = tmp_path / "action_codes.json"
+    store.write_text("{corrupt security data", encoding="utf-8")
+    monkeypatch.setattr(security, "_ACTION_CODE_FILE", store)
+
+    with pytest.raises(JsonStoreError):
+        security._consume_action_code("123456", "raid")

@@ -28,10 +28,7 @@ def _code_hash(code: str) -> str:
 
 
 def _load_codes() -> list[dict]:
-    try:
-        data = load_object(_ACTION_CODE_FILE, {})
-    except JsonStoreError:
-        return []
+    data = load_object(_ACTION_CODE_FILE, {})
     if not isinstance(data, dict):
         return []
     codes = data.get("codes", [])
