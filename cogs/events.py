@@ -55,12 +55,14 @@ class EventsCog(commands.Cog):
         self._mention_cooldowns = {key: expiry for key, expiry in self._mention_cooldowns.items() if expiry > now}
 
     @staticmethod
-    def _write_text_file(content: str) -> None:
+    def _write_text_file(content: str) -> bool:
         try:
             with open(SERVERS_FILE, "w", encoding="utf-8") as f:
                 f.write(content)
         except OSError as e:
             logger.warning("Unable to write %s: %s", SERVERS_FILE, e)
+            return False
+        return True
 
     async def _write_servers_file(self):
         """Refresh servers.txt off the event loop, and only when the list changed."""
@@ -68,8 +70,9 @@ class EventsCog(commands.Cog):
         content = f"{len(lines)} connected server(s):\n\n" + "\n".join(lines) + "\n"
         if content == self._servers_snapshot:
             return
-        self._servers_snapshot = content
-        await asyncio.to_thread(self._write_text_file, content)
+        written = await asyncio.to_thread(self._write_text_file, content)
+        if written:
+            self._servers_snapshot = content
 
     @commands.Cog.listener()
     async def on_ready(self):
