@@ -118,7 +118,6 @@ def _read_process_metadata() -> dict | None:
 
     pid = data.get("pid")
     create_time = data.get("create_time")
-    started_at = data.get("started_at", create_time)
     if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
         return None
     if (
@@ -128,6 +127,7 @@ def _read_process_metadata() -> dict | None:
         or create_time <= 0
     ):
         return None
+    started_at = data.get("started_at", int(create_time))
     if isinstance(started_at, bool) or not isinstance(started_at, int) or started_at <= 0:
         return None
 
