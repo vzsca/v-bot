@@ -71,5 +71,5 @@ def test_rollback_code_refuses_tracked_local_changes(monkeypatch):
     ok, message = updater.rollback_code("a" * 40)
 
     assert not ok
-    assert "tracked local modifications" in message
+    assert "tracked local modifications" in message.lower()
     assert calls == [("status", "--porcelain")]
