@@ -54,7 +54,7 @@ def test_update_code_refuses_tracked_local_changes(monkeypatch):
 
     assert not ok
     assert not changed
-    assert "tracked local modifications" in message
+    assert "tracked local modifications" in message.lower()
     assert calls == [("status", "--porcelain")]
 
 
